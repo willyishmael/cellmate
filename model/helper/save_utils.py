@@ -7,6 +7,40 @@ from model.helper.export_file_formatter import ExportFileFormatter
 logger = logging.getLogger(__name__)
 
 
+class WorkbookSaveError(Exception):
+    """Raised when one or more output workbooks could not be written to disk.
+
+    The message is written for the end user, since it is shown as-is in the UI.
+    """
+
+    def __init__(self, failures: list[tuple[Path, Exception]], saved: list[Path]):
+        self.failures = failures
+        self.saved = saved
+        super().__init__(self._build_message())
+
+    def _build_message(self) -> str:
+        lines = [f"{len(self.failures)} output file(s) could not be saved:"]
+        for path, exc in self.failures:
+            lines.append(f"  - {path.name}: {_describe_save_error(exc)}")
+        if self.saved:
+            lines.append("")
+            lines.append(f"{len(self.saved)} other file(s) were saved normally:")
+            lines.extend(f"  - {path.name}" for path in self.saved)
+        lines.append("")
+        lines.append(f"Folder: {self.failures[0][0].parent}")
+        return "\n".join(lines)
+
+
+def _describe_save_error(exc: Exception) -> str:
+    if isinstance(exc, PermissionError):
+        return "permission denied. Close the file if it is open in Excel, then try again."
+    if isinstance(exc, FileNotFoundError):
+        return "the output folder no longer exists."
+    if isinstance(exc, OSError) and exc.strerror:
+        return exc.strerror
+    return str(exc) or type(exc).__name__
+
+
 def copy_values_only(src_wb: Workbook) -> Workbook:
     """Return a new Workbook containing only cell values (no formulas, no relationships)."""
     new_wb = Workbook()
@@ -41,7 +75,12 @@ def save_workbook_with_fallback(src_wb: Workbook, out_path: Path, formatter: Exp
         src_wb.save(out_path)
         logger.info("Saved %s", out_path)
         return
-    except Exception as exc:
+    except OSError:
+        # File system problems (file open in Excel, read-only folder, disk full)
+        # will not be fixed by rewriting the workbook contents, so fail fast.
+        logger.exception("Initial save failed for %s", out_path)
+        raise
+    except Exception:
         logger.exception("Initial save failed for %s", out_path)
 
     # Try to clear externalReferences metadata on package if present
@@ -96,6 +135,8 @@ def save_target_workbooks(
     - Ensures `output_dir` exists (creates if necessary).
     - Builds filenames using provided templates.
     - Uses `save_workbook_with_fallback` for robust saving.
+    - Attempts every workbook, then raises `WorkbookSaveError` if any failed,
+      so callers never report success when output is missing.
     """
     try:
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -103,7 +144,11 @@ def save_target_workbooks(
         logger.exception("Failed to create output directory %s", output_dir)
         raise
 
+    saved: list[Path] = []
+    failures: list[tuple[Path, Exception]] = []
+
     for code, twb in targets.items():
+        out_path = output_dir / f"{code}{filename_suffix}"
         try:
             if date_end_str == date_start_str:
                 file_name = name_template_single.format(
@@ -132,5 +177,10 @@ def save_target_workbooks(
 
             save_workbook_with_fallback(twb, out_path, formatter=formatter)
             logger.info("Saved %s", out_path)
-        except Exception:
+            saved.append(out_path)
+        except Exception as exc:
             logger.exception("Failed to save workbook for code %s", code)
+            failures.append((out_path, exc))
+
+    if failures:
+        raise WorkbookSaveError(failures, saved)
