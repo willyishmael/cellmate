@@ -252,7 +252,7 @@ class AttendancePage(QWidget):
         if result.success:
             QMessageBox.information(self, "Success", "Data extraction completed successfully.")
         else:
-            QMessageBox.warning(self, "Warning", f"Data extraction failed: {result.message}")
+            QMessageBox.warning(self, "Warning", f"Data extraction failed:\n\n{result.message}")
     
     def on_extract_error(self, error_msg):
         self.loading_dialog.close()
@@ -298,7 +298,7 @@ class AttendancePage(QWidget):
         if result.success:
             QMessageBox.information(self, "Success", "Data comparison completed successfully.")
         else:
-            QMessageBox.warning(self, "Warning", f"Data comparison failed: {result.message}")
+            QMessageBox.warning(self, "Warning", f"Data comparison failed:\n\n{result.message}")
     
     def on_compare_error(self, error_msg):
         self.loading_dialog.close()
