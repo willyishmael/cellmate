@@ -1,45 +1,47 @@
 # Progress
 
-A log of what has been done on Cellmate, newest first. Add an entry whenever a piece of work is merged or a release goes out.
+Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be done. Each checkbox is one commit. Tick it when the commit is made.
 
-## Current state (2026-11-28)
+## PR 1: Tests and setup
+- [ ] Add `requirements.txt` (PySide6, openpyxl, pyinstaller, pytest)
+- [ ] Add small sample workbooks under `tests/fixtures/` from William's files
+- [ ] Add pytest tests for the current extract and compare outputs
+- [ ] Add a CI workflow that runs the tests
 
-- **Version on master:** 1.0.4 (`model/version.py`)
-- **Last merged work:** PR #15, merged 2026-02-24
-- **Open issues:** #7 (time out not calculated) and #6 (sort exported data). See [PLAN.md](PLAN.md).
-- **Local checkout:** still on `8-move-extract-buttons-into-left-panel`, two merged PRs behind `origin/master`.
+## PR 2: Wrong-number bugs
+- [ ] Check that the selected dates exist in the report, and cancel with a clear message if not
+- [ ] Carry merged names down each block, and stop with an error when a block's first row has no name
+- [ ] Fix the Difference column to compare code to code
+- [ ] Add tests for each fix
 
-## History
+## PR 3: Shared page and compact file slots
+- [ ] Add a compact file slot widget (label, filename, tick, clear, drop or browse)
+- [ ] Add a shared base page with the common page code
+- [ ] Move the Attendance, Overtime and OPTDRV pages onto the base page and file slots
 
-### 2026-02-24: Progress dialog and bug fixes (PR #15, v1.0.4)
-- Extract and Compare now run on a background `Worker` (`ui/widget/worker.py`), with a modal `LoadingDialog` (`ui/widget/loading_dialog.py`). The window no longer freezes while files are processed.
-- Fixed `AttendanceComparator` so it clears its index between runs. Before this, a second comparison would include data left over from the first.
-- Fixed the overtime page's "missing file" message, which used to say "Attendance".
+## PR 4: Log panel
+- [ ] Replace `print()` in the processors with `logging`
+- [ ] Add a log file in the app data folder
+- [ ] Add a log panel to the bottom of the base page
 
-### 2026-02-12: Extract and Compare buttons moved to the left panel (PR #14, closes #8)
-- The buttons now sit under the drop areas, which frees space in the settings panel.
-- The App Info tab gained "Open Templates Folder" and "View Releases" buttons, and it checks for updates automatically the first time it is shown.
+## PR 5: HRIS export templates
+- [ ] Add HRIS template types and settings for attendance and overtime, seeded with today's hardcoded layout
+- [ ] Read HRIS layouts from the template in the comparators
+- [ ] Add an HRIS template picker on the compare pages
+- [ ] Add tests that the seeded templates match the current results
 
-### 2026-02-04: Issue #5 closed (scrollable right panel)
-- No `QScrollArea` was found in the code. The fix still needs to be confirmed (see PLAN.md).
+## PR 6: Department overtime check
+- [ ] Add the comparator: filter HRIS by attendance IDs, report both ways, skip ignored IDs
+- [ ] Add the view model and a new page with 4 file slots
+- [ ] Register the tab
+- [ ] Add tests
 
-### 2025-12-21: Application icon (PR #13)
-- Added `data/icon.icns` and `data/icon.ico`, set the icon at runtime in `main.py`, and updated BUILD_INSTRUCTIONS.md.
+## PR 7: Overtime check and save location
+- [ ] Parse the overtime hours multiplier (`4(X2)`, `4(X1)`, `4`)
+- [ ] Flag rows where hours don't match finish minus start, or total doesn't match hours × multiplier
+- [ ] Add the save location setting on the App Info tab and use it when saving
+- [ ] Add tests
 
-### 2025-12-20: Distribution setup (PRs #10, #11, #12)
-- Templates now live in a user-writable app-data folder (`model/helper/app_data.py`).
-- Added the GitHub update checker, the central `model/version.py`, PyInstaller build instructions, and minor cleanups.
-
-### 2025-12-19: Comparison and extraction improvements (PR #9)
-- Added the Overtime OPTDRV page and improved the comparison and extraction logic.
-
-### 2025-11-20: Overtime page (PR #4)
-- Added overtime extraction and comparison.
-
-### 2025-11-10: Attendance handles OPTDRV (PR #3)
-
-### 2025-11-02: Attendance tab (PR #2)
-- Added the first extraction and comparison pipeline, templates, and `BaseProcessor`.
-
-### 2025-09-11: Base UI (PR #1)
-- First PySide6 window, tabs and widgets.
+## PR 8: Housekeeping
+- [ ] Update the build commands in README.md and `.github/copilot-instructions.md`
+- [ ] Confirm #5 (scrollable right panel) on a small screen

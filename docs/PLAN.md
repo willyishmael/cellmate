@@ -1,44 +1,48 @@
 # Plan
 
-What is left to do on Cellmate. Items marked with a GitHub number come from the repo's issues, and the rest came out of a code review. Last updated 2026-11-28.
+Approved by William on 2026-11-30. Steps are tracked in [PROGRESS.md](PROGRESS.md).
 
-## Open GitHub issues
+## 1. Tests
+- pytest suite on small sample workbooks (William will provide samples).
+- `requirements.txt` and a CI workflow that runs the tests.
 
-### #7: Time out is not calculated (bug)
+## 2. Wrong-number bugs
+- **Missing dates:** before processing, check that the selected start and end dates exist in the imported report. If not, cancel and tell the user to fix the file. Today the app silently processes every column instead.
+- **Merged name cells:** names only exist in the first row of each block. Carry the name down to the rows below, and stop with an error if a block's first row has no name. This also fixes overtime rows being credited to the previous employee, and the crash on a blank name.
+- **Difference column (attendance compare):** it compares the manual description (`Hadir (H)`) to the raw HRIS value, so it is almost always FALSE. It also shows TRUE when they match, the opposite of "Difference". Compare code to code instead.
 
-> Time out value should be end of shift time + overtime
+## 3. Department overtime check (new procedure)
+Checks a department's manual reports against the HRIS overtime export. The existing one-way compares stay as they are.
+- Inputs (4 slots): department attendance report, overtime report, OPTDRV report, HRIS overtime export. Attendance and HRIS are required; then overtime, OPTDRV, or both.
+- Match on employee ID plus date, the same key the current comparators use.
+- Use the attendance report's employee IDs to pick that department's employees from the HRIS export.
+- Report both ways:
+  - HRIS overtime with no match in the overtime or OPTDRV report (uploaded, then removed from the manual report).
+  - IDs in the attendance, overtime or OPTDRV report that are not in the HRIS export, except IDs on the template's ignore list.
+- No separate department file: each department's report and template already define it.
 
-- **Where:** `model/overtime/overtime_extractor.py` (`_process_source_sheet`, where the `overtime_index` record is built). The same pattern probably appears in `overtime_comparator.py` and the `overtime_optdrv/` processors, so check those too.
-- **Current behaviour:** `timeout` comes straight from `BaseProcessor.map_status_by_shift()`, which returns a fixed end time: `18:00` for PAGI and SIANG, `06:00` for MALAM. Overtime is never added to it.
-- **To do:**
-  - [ ] Decide which source value counts as "overtime" here: `ovt_hour_col` (overtime hours) or `ovt_col` (the overtime value that gets summed per day).
-  - [ ] Add a helper, for example in `model/helper/date_utils.py`, that adds hours to an `HH:MM` string and wraps past midnight (MALAM ends at 06:00).
-  - [ ] Compute the timeout after the per-day overtime has been summed. Right now rows with the same `date_employee` key are summed, so the timeout has to be calculated when the output row is written (`_print_overtime_index`), not when the record is created.
-  - [ ] Apply the same fix to the comparator and to OPTDRV if they produce a Time Out column.
-  - [ ] Check the result manually against a real overtime workbook.
+## 4. Log panel
+- A log panel at the bottom of every page showing processing logs and errors, also written to a log file.
 
-### #6: Sort data on exported file (enhancement)
+## 5. HR workflow
+- **Save location setting (App Info tab):** next to the manual report (default), ask each time, or a fixed folder.
+- **Overtime check:** flag rows where the numbers don't add up. Hours must equal finish minus start, and total must equal hours × multiplier. `4(X2)` = 4 × 2, `4(X1)` and `4` = 4 × 1. Example: 19:00 to 23:00 is 4 hours, so `4(X2)` should total 8. Weekdays and holidays are ignored.
 
-> Automatically sort data based on shift column after the excel file exported
+## 6. HRIS export templates
+- HRIS layouts are hardcoded in the comparators (for example, ID column, name column, first data row, first date column). Move them into editable templates, like the manual report templates, so a format change needs no code change.
+- One HRIS template type each for attendance and overtime, chosen on the compare page.
 
-- **Where:** `model/helper/save_utils.py` `save_target_workbooks()`, or each processor just before it saves.
-- **Note:** the exported sheet has no "Shift" column. The shift is turned into the **Status** column (`Hadir (H)` or `Hadir shift malam (HM)`). Decide whether to sort by Status, or to add a Shift column to the output headers in `ExportFileFormatter`.
-- **To do:**
-  - [ ] Agree on the sort key, and on a secondary sort (probably date, then employee ID).
-  - [ ] Sort the rows before they are appended. That is simpler than re-sorting an openpyxl sheet afterwards.
-  - [ ] Decide whether the sort applies to overtime only or to every track.
+## 7. Shared page
+- Move the code duplicated across the three track pages into one shared base page.
+- **Compact file slots:** replace the large stacked drop boxes with one slim row per required file: label, filename (or "Drop or browse"), a tick when loaded, and a clear button. Each row accepts a drop or a click to browse, so a procedure needing 4 files stays tidy.
 
 ## Housekeeping
+- Update the build commands in README.md and `.github/copilot-instructions.md` to match BUILD_INSTRUCTIONS.md.
+- Confirm #5 (scrollable right panel) on a small screen.
 
-- [ ] **Local repo is behind GitHub.** PRs #14 and #15 are merged into `origin/master`, but this checkout is still on the old `8-move-extract-buttons-into-left-panel` branch. Run `git checkout master && git pull`, then delete the stale local branches.
-- [ ] **Check that #5 (scrollable right panel) is really fixed.** The issue was closed on 2026-02-04, but neither branch uses `QScrollArea`. Test the app on a small screen.
-- [ ] Add a `requirements.txt` (PySide6, openpyxl, pyinstaller), which README.md already refers to.
-- [ ] Update the build commands in README.md and `.github/copilot-instructions.md` to match BUILD_INSTRUCTIONS.md, which no longer uses `--collect-all PySide6`.
-- [ ] Update CLAUDE.md now that PR #15 runs processing on a `Worker` thread with a `LoadingDialog`.
-
-## Possible improvements (not filed as issues)
-
-- [ ] `save_target_workbooks` logs a failed save and carries on, so the UI can say "success" when an output file is missing. Report the failures back through `Result`.
-- [ ] There are no automated tests. A few unit tests for `format_date`, `compare_versions`, `_company_code_from_sheet_title` and the overtime column derivation would be cheap to add.
-- [ ] Replace the `print()` calls in the processors with `logging`.
-- [ ] PR #15 added duplicate imports in `ui/page/overtime_page.py` (`LoadingDialog` twice, plus unused `QThread` and `Signal`). Tidy them up.
+## Dropped
+- #6 sort exported data.
+- Open folder button.
+- #7 calculated time out (deferred). Keep the fixed time out for now: 18:00 day shift, 06:00 night shift.
+- One drop area that auto-detects file types.
+- A separate department file or drop area.
