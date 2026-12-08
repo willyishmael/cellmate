@@ -3,7 +3,7 @@
 Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be done. Each checkbox is one commit. Tick it when the commit is made.
 
 ## PR 1: Tests and setup
-- [ ] Add `requirements.txt` (PySide6, openpyxl, pyinstaller, pytest)
+- [x] Add `requirements.txt` (PySide6, openpyxl, pyinstaller, pytest)
 - [ ] Add small sample workbooks under `tests/fixtures/` from William's files
 - [ ] Add pytest tests for the current extract and compare outputs
 - [ ] Add a CI workflow that runs the tests

@@ -20,7 +20,7 @@ python main.py                   # run the app
 APP_VERSION=1.2.3 python main.py # override the version used by the title and update check
 ```
 
-- No `requirements.txt` yet. Install with `pip install PySide6 openpyxl pyinstaller`.
+- Install dependencies with `pip install -r requirements.txt`.
 - No tests or linter. To verify a change, run the app and process a sample workbook.
 - Build with PyInstaller on the target OS, using the commands in BUILD_INSTRUCTIONS.md.
 
