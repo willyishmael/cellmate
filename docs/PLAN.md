@@ -1,0 +1,48 @@
+# Plan
+
+Approved by William on 2026-11-30. Steps are tracked in [PROGRESS.md](PROGRESS.md).
+
+## 1. Tests
+- pytest suite on small sample workbooks (William will provide samples).
+- `requirements.txt` and a CI workflow that runs the tests.
+
+## 2. Wrong-number bugs
+- **Missing dates:** before processing, check that the selected start and end dates exist in the imported report. If not, cancel and tell the user to fix the file. Today the app silently processes every column instead.
+- **Merged name cells:** names only exist in the first row of each block. Carry the name down to the rows below, and stop with an error if a block's first row has no name. This also fixes overtime rows being credited to the previous employee, and the crash on a blank name.
+- **Difference column (attendance compare):** it compares the manual description (`Hadir (H)`) to the raw HRIS value, so it is almost always FALSE. It also shows TRUE when they match, the opposite of "Difference". Compare code to code instead.
+
+## 3. Department overtime check (new procedure)
+Checks a department's manual reports against the HRIS overtime export. The existing one-way compares stay as they are.
+- Inputs (4 slots): department attendance report, overtime report, OPTDRV report, HRIS overtime export. Attendance and HRIS are required; then overtime, OPTDRV, or both.
+- Match on employee ID plus date, the same key the current comparators use.
+- Use the attendance report's employee IDs to pick that department's employees from the HRIS export.
+- Report both ways:
+  - HRIS overtime with no match in the overtime or OPTDRV report (uploaded, then removed from the manual report).
+  - IDs in the attendance, overtime or OPTDRV report that are not in the HRIS export, except IDs on the template's ignore list.
+- No separate department file: each department's report and template already define it.
+
+## 4. Log panel
+- A log panel at the bottom of every page showing processing logs and errors, also written to a log file.
+
+## 5. HR workflow
+- **Save location setting (App Info tab):** next to the manual report (default), ask each time, or a fixed folder.
+- **Overtime check:** flag rows where the numbers don't add up. Hours must equal finish minus start, and total must equal hours × multiplier. `4(X2)` = 4 × 2, `4(X1)` and `4` = 4 × 1. Example: 19:00 to 23:00 is 4 hours, so `4(X2)` should total 8. Weekdays and holidays are ignored.
+
+## 6. HRIS export templates
+- HRIS layouts are hardcoded in the comparators (for example, ID column, name column, first data row, first date column). Move them into editable templates, like the manual report templates, so a format change needs no code change.
+- One HRIS template type each for attendance and overtime, chosen on the compare page.
+
+## 7. Shared page
+- Move the code duplicated across the three track pages into one shared base page.
+- **Compact file slots:** replace the large stacked drop boxes with one slim row per required file: label, filename (or "Drop or browse"), a tick when loaded, and a clear button. Each row accepts a drop or a click to browse, so a procedure needing 4 files stays tidy.
+
+## Housekeeping
+- Update the build commands in README.md and `.github/copilot-instructions.md` to match BUILD_INSTRUCTIONS.md.
+- Confirm #5 (scrollable right panel) on a small screen.
+
+## Dropped
+- #6 sort exported data.
+- Open folder button.
+- #7 calculated time out (deferred). Keep the fixed time out for now: 18:00 day shift, 06:00 night shift.
+- One drop area that auto-detects file types.
+- A separate department file or drop area.

@@ -1,0 +1,47 @@
+# Progress
+
+Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be done. Each checkbox is one commit. Tick it when the commit is made.
+
+## PR 1: Tests and setup
+- [ ] Add `requirements.txt` (PySide6, openpyxl, pyinstaller, pytest)
+- [ ] Add small sample workbooks under `tests/fixtures/` from William's files
+- [ ] Add pytest tests for the current extract and compare outputs
+- [ ] Add a CI workflow that runs the tests
+
+## PR 2: Wrong-number bugs
+- [ ] Check that the selected dates exist in the report, and cancel with a clear message if not
+- [ ] Carry merged names down each block, and stop with an error when a block's first row has no name
+- [ ] Fix the Difference column to compare code to code
+- [ ] Add tests for each fix
+
+## PR 3: Shared page and compact file slots
+- [ ] Add a compact file slot widget (label, filename, tick, clear, drop or browse)
+- [ ] Add a shared base page with the common page code
+- [ ] Move the Attendance, Overtime and OPTDRV pages onto the base page and file slots
+
+## PR 4: Log panel
+- [ ] Replace `print()` in the processors with `logging`
+- [ ] Add a log file in the app data folder
+- [ ] Add a log panel to the bottom of the base page
+
+## PR 5: HRIS export templates
+- [ ] Add HRIS template types and settings for attendance and overtime, seeded with today's hardcoded layout
+- [ ] Read HRIS layouts from the template in the comparators
+- [ ] Add an HRIS template picker on the compare pages
+- [ ] Add tests that the seeded templates match the current results
+
+## PR 6: Department overtime check
+- [ ] Add the comparator: filter HRIS by attendance IDs, report both ways, skip ignored IDs
+- [ ] Add the view model and a new page with 4 file slots
+- [ ] Register the tab
+- [ ] Add tests
+
+## PR 7: Overtime check and save location
+- [ ] Parse the overtime hours multiplier (`4(X2)`, `4(X1)`, `4`)
+- [ ] Flag rows where hours don't match finish minus start, or total doesn't match hours × multiplier
+- [ ] Add the save location setting on the App Info tab and use it when saving
+- [ ] Add tests
+
+## PR 8: Housekeeping
+- [ ] Update the build commands in README.md and `.github/copilot-instructions.md`
+- [ ] Confirm #5 (scrollable right panel) on a small screen
