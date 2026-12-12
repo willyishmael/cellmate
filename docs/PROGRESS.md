@@ -4,7 +4,12 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 
 ## PR 1: Tests and setup
 - [x] Add `requirements.txt` (PySide6, openpyxl, pyinstaller, pytest)
-- [ ] Add small sample workbooks under `tests/fixtures/` from William's files
+- [x] Add small sample workbooks under `tests/fixtures/` from William's files
+  - [x] MSC attendance (`attendance_msc.xlsx`, built by `build_msc_attendance.py`)
+  - [x] HRIS attendance export (`hris_attendance.xlsx`, built by `build_hris_attendance.py`)
+  - [x] PROD attendance with OPTDRV sheets (`attendance_prod.xlsx`, built by `build_prod_attendance.py`)
+  - [x] MSC overtime (`overtime_msc.xlsx`, built by `build_msc_overtime.py`)
+  - [x] HRIS overtime export (`hris_overtime.xlsx`, built by `build_hris_overtime.py`)
 - [ ] Add pytest tests for the current extract and compare outputs
 - [ ] Add a CI workflow that runs the tests
 
