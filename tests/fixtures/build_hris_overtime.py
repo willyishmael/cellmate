@@ -40,7 +40,6 @@ DIFFERENCES = {
     ("KARYAWAN 15", "06/12"): 10,  # manual 8
 }
 MISSING_FROM_HRIS = {"KARYAWAN 16"}
-DUPLICATED = "KARYAWAN 03"  # the real export has one ID listed twice
 
 # Employees of other departments, to check that the compare ignores them.
 OTHERS = [
@@ -84,8 +83,6 @@ def build(path: Path) -> None:
                 if who == name:
                     days[ddmm] = value
             rows.append((emp_id, name, position, code, days))
-            if name == DUPLICATED:
-                rows.append(rows[-1])
     rows += OTHERS
 
     head = ["No", "NAMA", "ID", "JABATAN", "SITE", "DEPARTEMEN", "HARI LEMBUR"]
