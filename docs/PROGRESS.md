@@ -11,7 +11,8 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 ## PR 2: Wrong-number bugs
 - [ ] Check that the selected dates exist in the report, and cancel with a clear message if not
 - [ ] Carry merged names down each block, and stop with an error when a block's first row has no name
-- [ ] Fix the Difference column to compare code to code
+- [ ] Take the year of HRIS "DD/MM" dates from the selected period
+- [ ] List manual-empty / HRIS-filled days in the attendance compare
 - [ ] Add tests for each fix
 
 ## PR 3: Shared page and compact file slots

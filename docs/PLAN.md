@@ -9,7 +9,8 @@ Approved by William on 2026-11-30. Steps are tracked in [PROGRESS.md](PROGRESS.m
 ## 2. Wrong-number bugs
 - **Missing dates:** before processing, check that the selected start and end dates exist in the imported report. If not, cancel and tell the user to fix the file. Today the app silently processes every column instead.
 - **Merged name cells:** names only exist in the first row of each block. Carry the name down to the rows below, and stop with an error if a block's first row has no name. This also fixes overtime rows being credited to the previous employee, and the crash on a blank name.
-- **Difference column (attendance compare):** it compares the manual description (`Hadir (H)`) to the raw HRIS value, so it is almost always FALSE. It also shows TRUE when they match, the opposite of "Difference". Compare code to code instead.
+- **HRIS dates without a year:** the HRIS export writes dates as "26/11", and the app fills in today's year. Take the year from the selected period instead: a month before the start month belongs to the next year. Dates that already have a year are unchanged.
+- **Manual empty, HRIS filled (attendance compare):** for employees in the manual report, also list days where HRIS has a value but the manual cell is blank, cek or SKORS (Manual column empty). Days empty on both sides are left out.
 
 ## 3. Department overtime check (new procedure)
 Checks a department's manual reports against the HRIS overtime export. The existing one-way compares stay as they are.
