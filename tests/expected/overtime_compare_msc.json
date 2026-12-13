@@ -1,0 +1,29 @@
+{
+"2026-11-26 to 2026-12-25 MSC PM Overtime Comparison .xlsx": [
+  ["Manual", "HRIS", "Difference", "Tanggal", "Employee ID", "Nama Karyawan", "Status", "Overtime", "Time In", "Time Out", "Keterangan"]
+ ],
+"2026-11-26 to 2026-12-25 MSC PTM Overtime Comparison .xlsx": [
+  ["Manual", "HRIS", "Difference", "Tanggal", "Employee ID", "Nama Karyawan", "Status", "Overtime", "Time In", "Time Out", "Keterangan"],
+  [4, 4, 0, "2026-12-07", "OBI-90030626", "KARYAWAN 03", "Hadir (H)", 4, "07:00", "18:00", "PERBAIKAN PIPA"],
+  [10, 10, 0, "2026-11-29", "OBI-9060423", "KARYAWAN 06", "Hadir shift malam (HM)", 10, "19:00", "06:00", "LONGSHIFT"],
+  [6, 8, -2, "2026-12-01", "OBI-9060423", "KARYAWAN 06", "Hadir (H)", 6, "07:00", "18:00", "PASANG LAMPU"],
+  [8, 8, 0, "2026-11-30", "OBI-90070526", "KARYAWAN 07", "Hadir (H)", 8, "07:00", "18:00", "PERBAIKAN PANEL"],
+  [8, 0, 8, "2026-12-03", "OBI-90080825", "KARYAWAN 08", "Hadir (H)", 8, "07:00", "18:00", "TARIK KABEL"],
+  [6, 6, 0, "2026-12-02", "OBI-90090626", "KARYAWAN 09", "Hadir (H)", 6, "07:00", "18:00", "TARIK KABEL"],
+  [4, 6, -2, "2026-12-04", "OBI-9100223", "KARYAWAN 10", "Hadir (H)", 4, "07:00", "18:00", "BONGKAR SCAFFOLDING"],
+  [4, 4, 0, "2026-12-06", "OBI-91130625", "KARYAWAN 13", "Hadir (H)", 4, "07:00", "18:00", "COR LANTAI"],
+  [8, 0, 8, "2026-11-28", "OBI-91160125", "KARYAWAN 16", "Hadir (H)", 8, "07:00", "18:00", "LAS PAGAR"],
+  [4, 4, 0, "2026-12-08", "OBI-91170625", "KARYAWAN 17", "Hadir shift malam (HM)", 4, "19:00", "06:00", "PLESTER DINDING"]
+ ],
+"2026-11-26 to 2026-12-25 MSC TMP Overtime Comparison .xlsx": [
+  ["Manual", "HRIS", "Difference", "Tanggal", "Employee ID", "Nama Karyawan", "Status", "Overtime", "Time In", "Time Out", "Keterangan"],
+  [6, 6, 0, "2026-11-27", "OBI-90040326", "KARYAWAN 04", "Hadir (H)", 6, "07:00", "18:00", "GANTI KRAN"],
+  [4, 4, 0, "2026-12-02", "OBI-90040326", "KARYAWAN 04", "Hadir shift malam (HM)", 4, "19:00", "06:00", "GANTI KRAN"],
+  [4, 4, 0, "2026-12-01", "OBI-90050325", "KARYAWAN 05", "Hadir (H)", 4, "07:00", "18:00", "SERVIS GENSET"],
+  [4, 4, 0, "2026-12-02", "OBI-90050325", "KARYAWAN 05", "Hadir (H)", 4, "07:00", "18:00", "SERVIS GENSET"],
+  [4, 2, 2, "2026-12-03", "OBI-90050325", "KARYAWAN 05", "Hadir (H)", 4, "07:00", "18:00", "SERVIS GENSET"],
+  [4, 4, 0, "2026-11-29", "OBI-91141125", "KARYAWAN 14", "Hadir (H)", 4, "07:00", "18:00", "BONGKAR MUAT"],
+  [8, 10, -2, "2026-12-06", "OBI-91150326", "KARYAWAN 15", "Hadir (H)", 8, "07:00", "18:00", "BONGKAR MUAT"],
+  [6, 6, 0, "2026-11-30", "OBI-91180126", "KARYAWAN 18", "Hadir shift malam (HM)", 6, "19:00", "06:00", "PENGECATAN"]
+ ]
+}

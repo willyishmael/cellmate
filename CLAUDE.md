@@ -21,7 +21,7 @@ APP_VERSION=1.2.3 python main.py # override the version used by the title and up
 ```
 
 - Install dependencies with `pip install -r requirements.txt`.
-- No tests or linter. To verify a change, run the app and process a sample workbook.
+- Run the tests with `pytest`. They run Extract and Compare on the workbooks in `tests/fixtures/` and check the output against `tests/expected/`. After an intended output change, run `pytest --update-expected` and review the diff. No linter.
 - Build with PyInstaller on the target OS, using the commands in BUILD_INSTRUCTIONS.md.
 
 ## Architecture
