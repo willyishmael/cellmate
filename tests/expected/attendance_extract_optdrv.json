@@ -1,0 +1,53 @@
+{
+"2026-11-26 to 2026-12-25 OPTDRV PM Attendance .xlsx": [
+  ["Tanggal", "Employee ID", "Nama Karyawan", "Status", "Overtime", "Time In", "Time Out", "Keterangan"]
+ ],
+"2026-11-26 to 2026-12-25 OPTDRV PTM Attendance .xlsx": [
+  ["Tanggal", "Employee ID", "Nama Karyawan", "Status", "Overtime", "Time In", "Time Out", "Keterangan"],
+  ["2026-12-06", "OBI-97010121", "OPERATOR 01", "OFF", 0, null, null, null],
+  ["2026-11-28", "OBI-97040524", "OPERATOR 04", "Dinas Luar Kota (DLK)", 0, null, null, null],
+  ["2026-11-29", "OBI-97040524", "OPERATOR 04", "Dinas Luar Kota (DLK)", 0, null, null, null],
+  ["2026-12-02", "OBI-97040524", "OPERATOR 04", "OFF", 0, null, null, null],
+  ["2026-11-26", "OBI-97061226", "OPERATOR 06", "Sakit (S)", 0, null, null, null],
+  ["2026-12-01", "OBI-97061226", "OPERATOR 06", "Izin (I)", 0, null, null, null],
+  ["2026-12-07", "OBI-97061226", "OPERATOR 06", "OFF", 0, null, null, null],
+  ["2026-12-10", "OBI-97061226", "OPERATOR 06", "Alpa (A)", 0, null, null, null],
+  ["2026-11-29", "OBI-96010125", "DRIVER 01", "OFF", 0, null, null, null],
+  ["2026-12-06", "OBI-96020325", "DRIVER 02", "OFF", 0, null, null, null],
+  ["2026-11-28", "OBI-96061125", "DRIVER 06", "Sakit (S)", 0, null, null, null],
+  ["2026-11-29", "OBI-96061125", "DRIVER 06", "Sakit (S)", 0, null, null, null],
+  ["2026-12-04", "OBI-96061125", "DRIVER 06", "OFF", 0, null, null, null],
+  ["2026-12-06", "OBI-96061125", "DRIVER 06", "Alpa (A)", 0, null, null, null]
+ ],
+"2026-11-26 to 2026-12-25 OPTDRV TMP Attendance .xlsx": [
+  ["Tanggal", "Employee ID", "Nama Karyawan", "Status", "Overtime", "Time In", "Time Out", "Keterangan"],
+  ["2026-11-29", "OBI-97020225", "OPERATOR 02", "OFF", 0, null, null, null],
+  ["2026-12-07", "OBI-9703622", "OPERATOR 03", "OFF", 0, null, null, null],
+  ["2026-12-01", "OBI-97050925", "OPERATOR 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-02", "OBI-97050925", "OPERATOR 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-03", "OBI-97050925", "OPERATOR 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-04", "OBI-97050925", "OPERATOR 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-05", "OBI-97050925", "OPERATOR 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-06", "OBI-97050925", "OPERATOR 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-07", "OBI-97050925", "OPERATOR 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-08", "OBI-97050925", "OPERATOR 05", "Cuti (C)", 0, null, null, null],
+  ["2026-11-29", "OBI-9603221", "DRIVER 03", "OFF", 0, null, null, null],
+  ["2026-12-01", "OBI-9603221", "DRIVER 03", "Izin (I)", 0, null, null, null],
+  ["2026-12-03", "OBI-96040624", "DRIVER 04", "OFF", 0, null, null, null],
+  ["2026-11-26", "OBI-96050826", "DRIVER 05", "Cuti (C)", 0, null, null, null],
+  ["2026-11-27", "OBI-96050826", "DRIVER 05", "Cuti (C)", 0, null, null, null],
+  ["2026-11-28", "OBI-96050826", "DRIVER 05", "Cuti (C)", 0, null, null, null],
+  ["2026-11-29", "OBI-96050826", "DRIVER 05", "Cuti (C)", 0, null, null, null],
+  ["2026-11-30", "OBI-96050826", "DRIVER 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-01", "OBI-96050826", "DRIVER 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-02", "OBI-96050826", "DRIVER 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-03", "OBI-96050826", "DRIVER 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-04", "OBI-96050826", "DRIVER 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-05", "OBI-96050826", "DRIVER 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-06", "OBI-96050826", "DRIVER 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-07", "OBI-96050826", "DRIVER 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-08", "OBI-96050826", "DRIVER 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-09", "OBI-96050826", "DRIVER 05", "Cuti (C)", 0, null, null, null],
+  ["2026-12-10", "OBI-96050826", "DRIVER 05", "Cuti (C)", 0, null, null, null]
+ ]
+}

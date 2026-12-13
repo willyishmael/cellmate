@@ -12,7 +12,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
   - [x] HRIS overtime export (`hris_overtime.xlsx`, built by `build_hris_overtime.py`)
   - [x] OPTDRV overtime (`overtime_optdrv.xlsx`, built by `build_optdrv_overtime.py`)
   - [x] HRIS overtime export for OPTDRV (`hris_overtime_optdrv.xlsx`, built by `build_hris_overtime_optdrv.py`)
-- [ ] Add pytest tests for the current extract and compare outputs
+- [x] Add pytest tests for the current extract and compare outputs
 - [ ] Add a CI workflow that runs the tests
 
 ## PR 2: Wrong-number bugs
