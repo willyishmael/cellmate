@@ -16,7 +16,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Add a CI workflow that runs the tests
 
 ## PR 2: Wrong-number bugs
-- [ ] Check that the selected dates exist in the report, and cancel with a clear message if not
+- [x] Check that the selected dates exist in the report, and cancel with a clear message if not
 - [ ] Carry merged names down each block, and stop with an error when a block's first row has no name
 - [ ] Take the year of HRIS "DD/MM" dates from the selected period
 - [ ] Attendance compare: also list days where HRIS has data and the manual report has none

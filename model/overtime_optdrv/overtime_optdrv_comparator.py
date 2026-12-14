@@ -83,20 +83,10 @@ class OvertimeOptdrvComparator(BaseProcessor):
             except Exception:
                 continue
             
-        # Determine start and end columns based on date range
-        start_col = None
-        end_col = None
-        
-        for col, date in header_dates:
-            if date == date_start_str and start_col is None:
-                start_col = col
-            if date == date_end_str:
-                end_col = col
-
-        if start_col is None:
-            start_col = settings.company_code_col + 1
-        if end_col is None:
-            end_col = ws.max_column
+        # Find the period's start and end columns; stop if either date is missing
+        start_col, end_col = self.find_period_columns(
+            ws, "manual report", header_dates, settings.date_header_row, date_start_str, date_end_str
+        )
             
         for row in range(settings.data_start_row, last_data_row + 1):
             company_code = ws.cell(row=row, column=settings.company_code_col).value
@@ -166,20 +156,10 @@ class OvertimeOptdrvComparator(BaseProcessor):
             except Exception:
                 continue
             
-        # Determine start and end columns based on date range
-        start_col = None
-        end_col = None
-        
-        for col, date in header_dates:
-            if date == date_start_str and start_col is None:
-                start_col = col
-            if date == date_end_str:
-                end_col = col
-
-        if start_col is None:
-            start_col = start_date_col
-        if end_col is None:
-            end_col = ws.max_column
+        # Find the period's start and end columns; stop if either date is missing
+        start_col, end_col = self.find_period_columns(
+            ws, "HRIS export", header_dates, 1, date_start_str, date_end_str
+        )
             
         print(f"Data rows: {start_row} to {ws.max_row}, Columns: {start_col} to {end_col}")
         

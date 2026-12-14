@@ -7,7 +7,7 @@ Approved by William on 2026-11-30. Steps are tracked in [PROGRESS.md](PROGRESS.m
 - `requirements.txt` and a CI workflow that runs the tests.
 
 ## 2. Wrong-number bugs
-- **Missing dates:** before processing, check that the selected start and end dates exist in the imported report. If not, cancel and tell the user to fix the file. Today the app silently processes every column instead.
+- **Missing dates:** before processing, check that the selected start and end dates exist in the manual report and the HRIS export. If not, cancel and tell the user which file to fix. Today the app silently processes every column instead. The overtime manual report is not checked: it has one row per overtime entry, so the period's first and last days may have no row.
 - **Merged name cells:** names only exist in the first row of each block. Carry the name down to the rows below, and stop with an error if a block's first row has no name. This also fixes overtime rows being credited to the previous employee, and the crash on a blank name.
 - **HRIS dates without a year:** the HRIS export writes dates as "26/11", and the app fills in today's year. Take the year from the selected period instead: a month before the start month belongs to the next year. Dates that already have a year are unchanged.
 - **Days with HRIS data but no manual data (attendance, overtime and OPTDRV compares):**

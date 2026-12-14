@@ -145,6 +145,34 @@ class BaseProcessor:
         }
         return mapping.get(code, (code, "", ""))
     
+    def find_period_columns(
+        self,
+        ws: Worksheet,
+        report: str,
+        header_dates: list[tuple[int, str]],
+        header_row: int,
+        date_start_str: str,
+        date_end_str: str,
+    ) -> tuple[int, int]:
+        """Return the columns of the period's start and end dates in a report sheet.
+
+        report names the file for the error message ("manual report" or "HRIS export").
+        header_dates is a list of (column, "YYYY-MM-DD"). Raises ValueError when
+        either date is missing, so nothing is processed or saved.
+        """
+        start_col = next((col for col, date in header_dates if date == date_start_str), None)
+        end_col = next((col for col, date in reversed(header_dates) if date == date_end_str), None)
+
+        missing = [d for d, col in ((date_start_str, start_col), (date_end_str, end_col)) if col is None]
+        if missing:
+            raise ValueError(
+                f'The {report} (sheet "{ws.title}") has no column for {" and ".join(missing)} '
+                f"in its date row (row {header_row}).\n\n"
+                "Check that the selected period is right, or fix the dates in that "
+                "file, then try again."
+            )
+        return start_col, end_col
+
     def _parse_comma_list(self, value: str) -> list[str]:
         """Convert comma-separated text into a list of trimmed strings."""
         if not value:
