@@ -70,7 +70,7 @@ class AttendanceExtractor(BaseProcessor):
         for col in range(settings.company_code_col + 1, ws.max_column + 1):
             cell_value = ws.cell(row=settings.date_header_row, column=col).value
             try:
-                date = format_date(cell_value)
+                date = format_date(cell_value, date_start_str)
                 header_dates.append((col, date))
             except Exception:
                 continue
@@ -115,7 +115,7 @@ class AttendanceExtractor(BaseProcessor):
                 if status == "":
                     continue
                 
-                formatted_date = format_date(date_raw)
+                formatted_date = format_date(date_raw, date_start_str)
                 ws_target = targets[company_code].active
                 ws_target.append([
                     formatted_date,

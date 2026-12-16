@@ -19,7 +19,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Check that the selected dates exist in the report, and cancel with a clear message if not
 - [x] Overtime: start a new employee at every row with an ID, and stop when the first data row has no ID
 - [x] Attendance: stop with a clear message when a row has an ID but no name
-- [ ] Take the year of HRIS "DD/MM" dates from the selected period
+- [x] Take the year of HRIS "DD/MM" dates from the selected period
 - [ ] Attendance compare: also list days where HRIS has data and the manual report has none
 - [ ] Overtime and OPTDRV compares: also list days where HRIS has data and the manual report has none
 - [ ] Add tests for each fix

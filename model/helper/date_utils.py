@@ -4,14 +4,16 @@ from openpyxl.utils.datetime import from_excel
 import re
 
 
-def format_date(value) -> str:
+def format_date(value, period_start: str | None = None) -> str:
         """Ensure date formatted as yyyy-mm-dd string.
 
         Handles:
         - datetime objects
         - ISO-like 'YYYY-MM-DD' or 'YYYY/MM/DD' with optional time component
         - 'DD/MM/YYYY' and 'DD-MM-YYYY'
-        - 'DD/MM' (no year) -> assumes current year
+        - 'DD/MM' (no year) -> year taken from period_start ('YYYY-MM-DD'): a month
+          before the start month belongs to the next year. Without period_start,
+          assumes the current year.
 
         Falls back to returning the original string if parsing fails.
         """
@@ -34,11 +36,11 @@ def format_date(value) -> str:
             except Exception:
                 pass
 
-        # Handle day/month without year, e.g. '08/10' -> assume current year
+        # Handle day/month without year, e.g. '08/10': take the year from the period
         try:
             if re.match(r"^\d{1,2}/\d{1,2}$", s):
                 day_str, month_str = s.split("/")
-                year = datetime.now().year
+                year = _year_in_period(int(month_str), period_start)
                 dt = datetime(year=year, month=int(month_str), day=int(day_str))
                 return dt.strftime("%Y-%m-%d")
         except Exception:
@@ -46,7 +48,21 @@ def format_date(value) -> str:
 
         # Fallback: return original string
         return s
-    
+
+
+def _year_in_period(month: int, period_start: str | None) -> int:
+    """Year of a month inside a period starting at period_start ('YYYY-MM-DD').
+
+    Periods run about a month (e.g. 26 Dec to 25 Jan), so a month before the
+    start month belongs to the next year. Without a valid period_start, the
+    current year is used.
+    """
+    try:
+        start = datetime.strptime(str(period_start), "%Y-%m-%d")
+    except (TypeError, ValueError):
+        return datetime.now().year
+    return start.year if month >= start.month else start.year + 1
+
 def try_parse_date(value) -> date | None:
         """Try to parse a cell value into a datetime.date.
 

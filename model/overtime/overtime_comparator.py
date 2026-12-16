@@ -103,7 +103,7 @@ class OvertimeComparator(BaseProcessor):
             _notes = ws.cell(row=row, column=settings.notes_col).value
                 
             # Parse date as a date object and compare ranges using dates
-            formatted_date = format_date(date)
+            formatted_date = format_date(date, date_start_str)
             parsed_date = try_parse_date(formatted_date)
             if parsed_date is None:
                 continue
@@ -164,7 +164,7 @@ class OvertimeComparator(BaseProcessor):
         for col in range(start_date_col, ws.max_column + 1):
             cell_value = ws.cell(row=1, column=col).value
             try:
-                date = format_date(cell_value)
+                date = format_date(cell_value, date_start_str)
                 header_dates.append((col, date))
             except Exception:
                 continue
@@ -191,7 +191,7 @@ class OvertimeComparator(BaseProcessor):
                 if not overtime or str(overtime).strip() == "":
                     overtime = 0
                     
-                formatted_date = format_date(date)
+                formatted_date = format_date(date, date_start_str)
                 employee_id_str = str(employee_id).strip()
                 key = f"{formatted_date}_{employee_id_str}"
                 matched_overtime_record = self.overtime_index.get(key)

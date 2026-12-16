@@ -78,7 +78,7 @@ class OvertimeOptdrvComparator(BaseProcessor):
         for col in range(settings.company_code_col + 1, ws.max_column + 1):
             cell_value = ws.cell(row=settings.date_header_row, column=col).value
             try:
-                date = format_date(cell_value)
+                date = format_date(cell_value, date_start_str)
                 header_dates.append((col, date))
             except Exception:
                 continue
@@ -111,7 +111,7 @@ class OvertimeOptdrvComparator(BaseProcessor):
                 time_out = "19:00"
                 status = "Hadir (H)"
                 
-                formatted_date = format_date(date)
+                formatted_date = format_date(date, date_start_str)
                 key = f"{formatted_date}_{employee_id}"
                 record = {
                     "hris_overtime": 0,
@@ -151,7 +151,7 @@ class OvertimeOptdrvComparator(BaseProcessor):
         for col in range(start_date_col, ws.max_column + 1):
             cell_value = ws.cell(row=1, column=col).value
             try:
-                date = format_date(cell_value)
+                date = format_date(cell_value, date_start_str)
                 header_dates.append((col, date))
             except Exception:
                 continue
@@ -178,7 +178,7 @@ class OvertimeOptdrvComparator(BaseProcessor):
                 if not overtime or str(overtime).strip() == "":
                     overtime = 0
                     
-                formatted_date = format_date(date)
+                formatted_date = format_date(date, date_start_str)
                 employee_id_str = str(employee_id).strip()
                 key = f"{formatted_date}_{employee_id_str}"
                 matched_overtime_record = self.overtime_index.get(key)

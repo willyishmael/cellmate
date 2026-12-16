@@ -98,7 +98,7 @@ class OvertimeExtractor(BaseProcessor):
                 _notes = str(ws.cell(row=row, column=settings.notes_col).value).strip()
                 
                 # Parse date as a date object and compare ranges using dates
-                formatted_date = format_date(date)
+                formatted_date = format_date(date, date_start_str)
                 parsed_date = try_parse_date(formatted_date)
                 if parsed_date is None:
                     continue
