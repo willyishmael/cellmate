@@ -112,6 +112,7 @@ class AttendanceComparator(BaseProcessor):
 
             if not employee_id or str(employee_id).strip() in settings.ignore_list:
                 continue
+            self.check_employee_name(ws, row, settings.employee_name_col, employee_name)
 
             if company_code not in targets:
                 continue

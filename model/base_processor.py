@@ -223,6 +223,15 @@ class BaseProcessor:
                 )
         return blocks
 
+    def check_employee_name(self, ws: Worksheet, row: int, name_col: int, name) -> None:
+        """Raise ValueError when a report row has an employee ID but no name."""
+        if name is None or str(name).strip() == "":
+            raise ValueError(
+                f'The manual report (sheet "{ws.title}") has an ID with no name in row {row} '
+                f"(column {get_column_letter(name_col)}).\n\n"
+                "Fill in the name, then try again."
+            )
+
     def _text(self, value) -> str:
         """A cell value as trimmed text; empty cells give ""."""
         return "" if value is None else str(value).strip()

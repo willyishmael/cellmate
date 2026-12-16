@@ -92,7 +92,9 @@ class AttendanceExtractor(BaseProcessor):
             if employee_id in settings.ignore_list:
                 continue
             
-            employee_name = ws.cell(row=row, column=settings.employee_name_col).value.strip()
+            employee_name_raw = ws.cell(row=row, column=settings.employee_name_col).value
+            self.check_employee_name(ws, row, settings.employee_name_col, employee_name_raw)
+            employee_name = str(employee_name_raw).strip()
             
             company_code_raw = ws.cell(row=row, column=settings.company_code_col).value
             company_code = str(company_code_raw).strip()
