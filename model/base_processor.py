@@ -1,5 +1,6 @@
 from pathlib import Path
 from openpyxl import Workbook, load_workbook
+from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 from model.data_class.settings import AttendanceSettings, OvertimeOptDrvSettings, OvertimeSettings
 
@@ -172,6 +173,59 @@ class BaseProcessor:
                 "file, then try again."
             )
         return start_col, end_col
+
+    def find_overtime_blocks(
+        self,
+        ws: Worksheet,
+        settings: OvertimeSettings,
+        last_data_row: int,
+    ) -> dict[int, tuple[str, str]]:
+        """Return {first row of each employee block: (employee ID, employee name)}.
+
+        In the overtime report each employee is a block of rows, with the ID and
+        name typed in the block's first row. Any row with an ID starts a new block;
+        rows without an ID belong to the block above. The NO column and merged cells
+        are not used: the report is edited by hand, and both are often incomplete.
+        Raises ValueError, so nothing is saved, when the first data row has no ID
+        (the report or the template's Data Start Row / Employee ID Column is wrong),
+        or when a row has a new employee name but no ID.
+        """
+        id_letter = get_column_letter(settings.employee_id_col)
+        rows = range(settings.data_start_row, last_data_row + 1)
+        first_id = self._text(ws.cell(row=settings.data_start_row, column=settings.employee_id_col).value)
+        has_data = any(
+            self._text(ws.cell(row=r, column=col).value)
+            for r in rows
+            for col in (settings.employee_id_col, settings.date_col)
+        )
+        if not first_id and has_data:
+            raise ValueError(
+                f'The overtime report (sheet "{ws.title}") has no ID in its first data row '
+                f"(row {settings.data_start_row}, column {id_letter}).\n\n"
+                "Fill in the ID in the report, or check the template's Data Start Row "
+                "and Employee ID Column, then try again."
+            )
+
+        blocks = {}
+        current_name = None
+        for row in range(settings.data_start_row, last_data_row + 1):
+            emp_id = self._text(ws.cell(row=row, column=settings.employee_id_col).value)
+            name = self._text(ws.cell(row=row, column=settings.employee_name_col).value)
+            if emp_id:
+                blocks[row] = (emp_id, name)
+                current_name = name
+            elif name and name != current_name:
+                raise ValueError(
+                    f'The overtime report (sheet "{ws.title}") has {name} in row {row} '
+                    f"but no ID in column {id_letter}.\n\n"
+                    "Fill in the ID in the report, or check the template's "
+                    "Employee ID Column, then try again."
+                )
+        return blocks
+
+    def _text(self, value) -> str:
+        """A cell value as trimmed text; empty cells give ""."""
+        return "" if value is None else str(value).strip()
 
     def _parse_comma_list(self, value: str) -> list[str]:
         """Convert comma-separated text into a list of trimmed strings."""

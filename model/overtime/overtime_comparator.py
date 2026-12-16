@@ -85,9 +85,14 @@ class OvertimeComparator(BaseProcessor):
         employee_id = ""
         employee_name = ""
         notes = ""
-            
+
+        # Rows with an ID start a new employee -> (ID, name); stops if the first data row has no ID
+        blocks = self.find_overtime_blocks(ws, settings, last_data_row)
+
         for row in range(settings.data_start_row, last_data_row + 1):
-                
+            if row in blocks:
+                employee_id, employee_name = blocks[row]
+
             date = ws.cell(row=row, column=settings.date_col).value
             shift = ws.cell(row=row, column=settings.shift_col).value
             overtime = ws.cell(row=row, column=settings.ovt_col).value
