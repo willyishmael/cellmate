@@ -98,7 +98,6 @@ class BasePage(QWidget):
         left_panel = QVBoxLayout()
         self.manual_slot = FileSlot(self.manual_label)
         self.hris_slot = FileSlot(self.hris_label, note="Compare only")
-        FileSlot.align_labels([self.manual_slot, self.hris_slot])
         left_panel.addWidget(self.manual_slot)
         left_panel.addWidget(self.hris_slot)
         left_panel.addStretch(1)

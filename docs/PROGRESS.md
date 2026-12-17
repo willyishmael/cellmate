@@ -37,7 +37,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Log rows and date headers outside the period as warnings
 
 ## PR 5: Page layout
-- [ ] File slots: the filename on its own line under the label
+- [x] File slots: the filename on its own line under the label
 - [ ] Settings form: half-and-half width, labels above boxes, two number fields per line (columns, then rows), Period on its own line with the dates side by side
 - [ ] Draw the settings form controls at one height, in light and dark mode
 
