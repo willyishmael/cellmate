@@ -63,18 +63,21 @@ Approved by William on 2026-11-30. Sections follow the PR order. Steps are track
   - Shown as warnings in the log panel, and so also in the log file.
 
 ## PR 5: Page layout
-- Why: the settings form takes most of the page, while the file slots sit in a narrow column with empty space under them.
-- Where: the shared base page, so Attendance, Overtime and OPTDRV Overtime change together.
+- Why: the settings form takes most of the page, and long filenames are cut short in the file slots.
+- Where: the shared base page and the file slot, so Attendance, Overtime and OPTDRV Overtime change together.
 - When: before PR 6 and PR 7, so the HRIS template picker and the department check page are built into the new layout.
+- Mockup approved by William on 2026-12-17.
 - Changes:
-  - Width: file side and settings side half and half (now 2:3).
-  - Dates: Period, Start Date and End Date on one line.
-  - Number fields (columns and rows): two per line, with short placeholders ("e.g. 5").
-  - Less space between rows.
+  - **File slots:** the label (and its note) on the first line, the filename on its own full-width line below. The tick and ✕ stay at the right of the first line.
+  - **Width:** file side and settings side half and half (now 2:3).
+  - **Labels above their boxes,** so the full labels fit two boxes per line.
+  - **Dates:** Period on its own line, then Start Date and End Date side by side.
+  - **Number fields:** two per line, columns first, then rows (e.g. Employee ID Column, Employee Name Column, Company Code Column, Row Counter Column, Data Start Row, Date Header Row). Placeholders "e.g. 5".
+  - **One height (34 px)** for the template dropdown, Save, New, Period, the dates and the number boxes. macOS ignores the height of its own dropdowns and date pickers, so these controls are drawn by the app: rounded border, a simple arrow, colours from the light or dark palette. The rest of the app keeps the native look.
 - Stays the same:
   - Field labels, template settings and their saved names (a saved name comes from its field label).
   - What Extract and Compare do, and the log panel.
-- First step: a mockup screenshot of the new layout for approval, before any page code changes.
+- Before merging: open the built app on Windows and check the page.
 
 ## PR 6: HRIS export templates
 - HRIS layouts are hardcoded in the comparators (for example, ID column, name column, first data row, first date column). Move them into editable templates, like the manual report templates, so a format change needs no code change.
