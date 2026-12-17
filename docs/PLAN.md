@@ -1,12 +1,13 @@
 # Plan
 
-Approved by William on 2026-11-30. Steps are tracked in [PROGRESS.md](PROGRESS.md).
+Approved by William on 2026-11-30. Sections follow the PR order. Steps are tracked in [PROGRESS.md](PROGRESS.md).
 
-## 1. Tests
+
+## PR 1: Tests
 - pytest suite on small sample workbooks (William will provide samples).
 - `requirements.txt` and a CI workflow that runs the tests.
 
-## 2. Wrong-number bugs
+## PR 2: Wrong-number bugs
 - **Missing dates:** before processing, check that the selected start and end dates exist in the manual report and the HRIS export. If not, cancel and tell the user which file to fix. Today the app silently processes every column instead. The overtime manual report is not checked: it has one row per overtime entry, so the period's first and last days may have no row.
 - **Overtime employee blocks:** in the overtime report, each employee is a block of rows. The ID and name are only in the block's first row. The report is edited by hand: the NO column may be empty or out of order, and merges may be missing.
   - Today the app carries the last ID it saw down to the rows below, but only from rows with an overtime entry. A block whose first row has no entry is credited to the previous employee.
@@ -38,29 +39,7 @@ Approved by William on 2026-11-30. Steps are tracked in [PROGRESS.md](PROGRESS.m
   - Rows the compares output today stay exactly the same, in the same order.
   - Examples from the test files: KARYAWAN 03 on 11/12 (attendance, HRIS "Cuti (C)"), KARYAWAN 12 on 05/12 and KARYAWAN 17 on 09/12 (overtime, HRIS 6), DRIVER 04 on 05/12 (OPTDRV, HRIS 7.5).
 
-## 3. Department overtime check (new procedure)
-Checks a department's manual reports against the HRIS overtime export. The existing one-way compares stay as they are.
-- Inputs (4 slots): department attendance report, overtime report, OPTDRV report, HRIS overtime export. Attendance and HRIS are required; then overtime, OPTDRV, or both.
-- Match on employee ID plus date, the same key the current comparators use.
-- Use the attendance report's employee IDs to pick that department's employees from the HRIS export.
-- Report both ways:
-  - HRIS overtime with no match in the overtime or OPTDRV report (uploaded, then removed from the manual report).
-  - IDs in the attendance, overtime or OPTDRV report that are not in the HRIS export, except IDs on the template's ignore list.
-- No separate department file: each department's report and template already define it.
-
-## 4. Log panel
-- A log panel at the bottom of every page showing processing logs and errors, also written to a log file.
-- The settings form scrolls, so the pages still fit a small screen with the log panel (issue #5, moved here from Housekeeping).
-
-## 5. HR workflow
-- **Save location setting (App Info tab):** next to the manual report (default), ask each time, or a fixed folder.
-- **Overtime check:** flag rows where the numbers don't add up. Hours must equal finish minus start, and total must equal hours × multiplier. `4(X2)` = 4 × 2, `4(X1)` and `4` = 4 × 1. Example: 19:00 to 23:00 is 4 hours, so `4(X2)` should total 8. Weekdays and holidays are ignored.
-
-## 6. HRIS export templates
-- HRIS layouts are hardcoded in the comparators (for example, ID column, name column, first data row, first date column). Move them into editable templates, like the manual report templates, so a format change needs no code change.
-- One HRIS template type each for attendance and overtime, chosen on the compare page.
-
-## 7. Shared page
+## PR 3: Shared page
 - Move the code duplicated across the three track pages into one shared base page.
 - **Compact file slots:** replace the large stacked drop boxes with one slim row per required file: label, filename (or "Drop or browse"), a tick when loaded, and a clear button. Each row accepts a drop or a click to browse, so a procedure needing 4 files stays tidy.
 - Slots per page (a note shows under the slot label). There are two HRIS exports: HRIS Attendance (Kehadiran) and HRIS Overtime (Rekap Lembur).
@@ -73,18 +52,20 @@ Checks a department's manual reports against the HRIS overtime export. The exist
 - Delete the old drop area widget once no page uses it.
 - **Dark mode:** file slots and the App Info update status use colours that suit light and dark mode, and switch when macOS does.
 
-## 8. Rows outside the period
-- Why: a date typed with the wrong month or year in the manual report is skipped without a word today.
-- Overtime report: list every filled-in row (shift or overtime typed) whose date is outside the selected period (sheet, row, employee, date).
-- Attendance and OPTDRV Overtime reports: list date header cells that aren't a date, or don't follow on from the previous date (e.g. a wrong year in the middle of the period).
-- Warn only; the run still goes ahead.
-- Shown as warnings in the log panel (section 4), and so also in the log file.
-- Done in PR 4, after the log panel exists.
+## PR 4: Log panel
+- A log panel at the bottom of every page showing processing logs and errors, also written to a log file.
+- The settings form scrolls, so the pages still fit a small screen with the log panel (issue #5).
+- **Rows outside the period:**
+  - Why: a date typed with the wrong month or year in the manual report is skipped without a word today.
+  - Overtime report: list every filled-in row (shift or overtime typed) whose date is outside the selected period (sheet, row, employee, date).
+  - Attendance and OPTDRV Overtime reports: list date header cells that aren't a date, or don't follow on from the previous date (e.g. a wrong year in the middle of the period).
+  - Warn only; the run still goes ahead.
+  - Shown as warnings in the log panel, and so also in the log file.
 
-## 9. Page layout
+## PR 5: Page layout
 - Why: the settings form takes most of the page, while the file slots sit in a narrow column with empty space under them.
 - Where: the shared base page, so Attendance, Overtime and OPTDRV Overtime change together.
-- When: its own PR right after PR 4, so the HRIS template picker (PR 6) and the department check page (PR 7) are built into the new layout.
+- When: before PR 6 and PR 7, so the HRIS template picker and the department check page are built into the new layout.
 - Changes:
   - Width: file side and settings side half and half (now 2:3).
   - Dates: Period, Start Date and End Date on one line.
@@ -95,7 +76,25 @@ Checks a department's manual reports against the HRIS overtime export. The exist
   - What Extract and Compare do, and the log panel.
 - First step: a mockup screenshot of the new layout for approval, before any page code changes.
 
-## Housekeeping
+## PR 6: HRIS export templates
+- HRIS layouts are hardcoded in the comparators (for example, ID column, name column, first data row, first date column). Move them into editable templates, like the manual report templates, so a format change needs no code change.
+- One HRIS template type each for attendance and overtime, chosen on the compare page.
+
+## PR 7: Department overtime check (new procedure)
+Checks a department's manual reports against the HRIS overtime export. The existing one-way compares stay as they are.
+- Inputs (4 slots): department attendance report, overtime report, OPTDRV report, HRIS overtime export. Attendance and HRIS are required; then overtime, OPTDRV, or both.
+- Match on employee ID plus date, the same key the current comparators use.
+- Use the attendance report's employee IDs to pick that department's employees from the HRIS export.
+- Report both ways:
+  - HRIS overtime with no match in the overtime or OPTDRV report (uploaded, then removed from the manual report).
+  - IDs in the attendance, overtime or OPTDRV report that are not in the HRIS export, except IDs on the template's ignore list.
+- No separate department file: each department's report and template already define it.
+
+## PR 8: Overtime check and save location
+- **Save location setting (App Info tab):** next to the manual report (default), ask each time, or a fixed folder.
+- **Overtime check:** flag rows where the numbers don't add up. Hours must equal finish minus start, and total must equal hours × multiplier. `4(X2)` = 4 × 2, `4(X1)` and `4` = 4 × 1. Example: 19:00 to 23:00 is 4 hours, so `4(X2)` should total 8. Weekdays and holidays are ignored.
+
+## PR 9: Housekeeping
 - Update the build commands in README.md and `.github/copilot-instructions.md` to match BUILD_INSTRUCTIONS.md.
 
 ## Dropped

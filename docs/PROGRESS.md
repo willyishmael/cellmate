@@ -60,4 +60,3 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 
 ## PR 9: Housekeeping
 - [ ] Update the build commands in README.md and `.github/copilot-instructions.md`
-- [ ] Confirm #5 (scrollable right panel) on a small screen
