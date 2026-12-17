@@ -22,7 +22,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Take the year of HRIS "DD/MM" dates from the selected period
 - [x] Attendance compare: also list days where HRIS has data and the manual report has none
 - [x] Overtime and OPTDRV compares: also list days where HRIS has data and the manual report has none
-- [ ] Add tests for each fix
+- [x] Add tests for each fix
 
 ## PR 3: Shared page and compact file slots
 - [ ] Add a compact file slot widget (label, filename, tick, clear, drop or browse)

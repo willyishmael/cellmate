@@ -1,6 +1,6 @@
 """Overtime Extract and Compare on the MSC sample workbooks.
 
-The named checks record what the app does today, bugs included.
+The named checks cover the differences planted in the samples.
 """
 
 from conftest import END, MSC_OVERTIME, START, read_outputs, rows_as_dicts

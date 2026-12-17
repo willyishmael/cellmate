@@ -1,8 +1,4 @@
-"""Attendance Extract and Compare on the MSC and PROD sample workbooks.
-
-The named checks record what the app does today, bugs included. Comments
-marked "PR 2" are expected to change when those bugs are fixed.
-"""
+"""Attendance Extract and Compare on the MSC and PROD sample workbooks."""
 
 from conftest import (
     END,
@@ -94,7 +90,7 @@ def test_compare_msc_planted_differences(workdir):
 def test_compare_msc_difference_column(workdir):
     outputs = compare_msc(workdir)
 
-    # PR 2: Difference is TRUE when the values match, the opposite of its name.
+    # Difference is TRUE when the values match, FALSE when they differ.
     [row] = find(outputs, "OBI-90021223", "2026-11-26")
     assert (row["Manual"], row["HRIS"], row["Difference"]) == ("Hadir (H)", "Hadir (H)", True)
 
