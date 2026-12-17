@@ -34,6 +34,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [ ] Replace `print()` in the processors with `logging`
 - [ ] Add a log file in the app data folder
 - [ ] Add a log panel to the bottom of the base page
+- [ ] Log rows and date headers outside the period as warnings
 
 ## PR 5: HRIS export templates
 - [ ] Add HRIS template types and settings for attendance and overtime, seeded with today's hardcoded layout

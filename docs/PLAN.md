@@ -72,12 +72,13 @@ Checks a department's manual reports against the HRIS overtime export. The exist
 - Delete the old drop area widget once no page uses it.
 - **Dark mode:** file slots and the App Info update status use colours that suit light and dark mode, and switch when macOS does.
 
-## 8. Rows outside the period (draft, not approved)
+## 8. Rows outside the period
 - Why: a date typed with the wrong month or year in the manual report is skipped without a word today.
 - Overtime report: list every row whose date is outside the selected period (sheet, row, employee, date).
 - Attendance and OPTDRV Overtime reports: list date header cells that aren't a date, or don't follow on from the previous date (e.g. a wrong year in the middle of the period).
 - Warn only; the run still goes ahead.
-- Open: where to show it (the success message, a sheet in the output file, or the PR 4 log panel), and which PR.
+- Shown as warnings in the log panel (section 4), and so also in the log file.
+- Done in PR 4, after the log panel exists.
 
 ## Housekeeping
 - Update the build commands in README.md and `.github/copilot-instructions.md` to match BUILD_INSTRUCTIONS.md.
