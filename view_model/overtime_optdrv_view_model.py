@@ -1,7 +1,10 @@
+import logging
 from typing import Optional
 from model.overtime_optdrv.overtime_optdrv_comparator import OvertimeOptdrvComparator
 from model.overtime_optdrv.overtime_optdrv_extractor import OvertimeOptdrvExtractor
 from model.data_class.result import Result
+
+logger = logging.getLogger(__name__)
 
 class OvertimeOptDrvViewModel():
     def __init__ (
@@ -26,6 +29,7 @@ class OvertimeOptDrvViewModel():
             self.errors = []
             return Result(success=True, data=[])
         except Exception as e:
+            logger.exception("Extract failed")
             self.overtime_data = []
             self.errors = [str(e)]
             return Result(success=False, data=[], message=str(e))
@@ -43,6 +47,7 @@ class OvertimeOptDrvViewModel():
             self.errors = []
             return Result(success=True, data=[])
         except Exception as e:
+            logger.exception("Compare failed")
             self.overtime_data = []
             self.errors = [str(e)]
             return Result(success=False, data=[], message=str(e))

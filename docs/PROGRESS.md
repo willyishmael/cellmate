@@ -32,7 +32,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 
 ## PR 4: Log panel
 - [x] Replace `print()` in the processors with `logging`
-- [ ] Add a log file in the app data folder
+- [x] Add a log file in the app data folder
 - [ ] Add a log panel to the bottom of the base page
 - [ ] Log rows and date headers outside the period as warnings
 

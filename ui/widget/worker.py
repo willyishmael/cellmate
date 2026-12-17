@@ -1,4 +1,8 @@
+import logging
+
 from PySide6.QtCore import QThread, Signal
+
+logger = logging.getLogger(__name__)
 
 
 class Worker(QThread):
@@ -17,4 +21,5 @@ class Worker(QThread):
             result = self.func(*self.args)
             self.finished.emit(result)
         except Exception as e:
+            logger.exception("Background job failed")
             self.error.emit(str(e))

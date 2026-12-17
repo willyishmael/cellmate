@@ -1,7 +1,10 @@
+import logging
 from typing import Optional
 from model.attendance.attendance_extractor import AttendanceExtractor
 from model.attendance.attendance_comparator import AttendanceComparator
 from model.data_class.result import Result
+
+logger = logging.getLogger(__name__)
 
 class AttendanceViewModel:
     def __init__(
@@ -25,6 +28,7 @@ class AttendanceViewModel:
             self.errors = []
             return Result(success=True, data=[])
         except Exception as e:
+            logger.exception("Extract failed")
             self.attendance_data = []
             self.errors = [str(e)]
             return Result(success=False, data=[], message=str(e))
@@ -41,6 +45,7 @@ class AttendanceViewModel:
             self.errors = []
             return Result(success=True, data=[])
         except Exception as e:
+            logger.exception("Compare failed")
             self.attendance_data = []
             self.errors = [str(e)]
             return Result(success=False, data=[], message=str(e))
