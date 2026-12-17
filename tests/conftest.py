@@ -26,10 +26,6 @@ EXPECTED = Path(__file__).parent / "expected"
 START = "2026-11-26"
 END = "2026-12-25"
 
-# HRIS exports write dates as "26/11", and format_date() adds the current year.
-# Pin "today" to the day the sample exports were taken.
-TODAY = datetime(2026, 12, 10)
-
 ALL_CODES = {"PM": True, "PTM": True, "TMP": True}
 
 # Template settings that match the sample workbooks (see each build script).
@@ -105,23 +101,31 @@ def pytest_addoption(parser):
     )
 
 
-class _FrozenMeta(type):
+class _DatetimeMeta(type):
     def __instancecheck__(cls, obj):
-        return isinstance(obj, _RealDatetime)
+        return isinstance(obj, datetime)
 
 
-_RealDatetime = datetime
+@pytest.fixture
+def set_today(monkeypatch):
+    """Call set_today(datetime(...)) to make format_date() see that day as today."""
+
+    def set_today(today: datetime):
+        class FakeDatetime(datetime, metaclass=_DatetimeMeta):
+            @classmethod
+            def now(cls, tz=None):
+                return today
+
+        monkeypatch.setattr(date_utils, "datetime", FakeDatetime)
+
+    return set_today
 
 
-class _FrozenDatetime(datetime, metaclass=_FrozenMeta):
-    @classmethod
-    def now(cls, tz=None):
-        return TODAY
-
-
-@pytest.fixture(autouse=True)
-def frozen_today(monkeypatch):
-    monkeypatch.setattr(date_utils, "datetime", _FrozenDatetime)
+def edit_workbook(path: Path, edit) -> None:
+    """Load a sample copy (cached values), apply edit(workbook), and save it."""
+    wb = load_workbook(path, data_only=True)
+    edit(wb)
+    wb.save(path)
 
 
 @pytest.fixture

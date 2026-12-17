@@ -34,6 +34,7 @@
   ["Hadir (H)", "Hadir (H)", true, "2026-12-08", "OBI-90030626", "KARYAWAN 03", "Hadir (H)", 0, "07:00", "18:00", null],
   ["Hadir (H)", "Hadir (H)", true, "2026-12-09", "OBI-90030626", "KARYAWAN 03", "Hadir (H)", 0, "07:00", "18:00", null],
   ["Hadir (H)", null, false, "2026-12-10", "OBI-90030626", "KARYAWAN 03", "Hadir (H)", 0, "07:00", "18:00", null],
+  [null, "Cuti (C)", false, "2026-12-11", "OBI-90030626", "KARYAWAN 03", null, null, null, null, null],
   ["Cuti (C)", null, false, "2026-12-14", "OBI-90030626", "KARYAWAN 03", "Cuti (C)", 0, null, null, null],
   ["Cuti (C)", "Cuti (C)", true, "2026-11-26", "OBI-9060423", "KARYAWAN 06", "Cuti (C)", 0, null, null, null],
   ["Cuti (C)", "Cuti (C)", true, "2026-11-27", "OBI-9060423", "KARYAWAN 06", "Cuti (C)", 0, null, null, null],

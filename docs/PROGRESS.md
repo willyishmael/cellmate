@@ -16,12 +16,14 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Add a CI workflow that runs the tests
 
 ## PR 2: Wrong-number bugs
-- [ ] Check that the selected dates exist in the report, and cancel with a clear message if not
-- [ ] Carry merged names down each block, and stop with an error when a block's first row has no name
-- [ ] Take the year of HRIS "DD/MM" dates from the selected period
-- [ ] Attendance compare: also list days where HRIS has data and the manual report has none
-- [ ] Overtime and OPTDRV compares: also list days where HRIS has data and the manual report has none
-- [ ] Add tests for each fix
+- [x] Check that the selected dates exist in the report, and cancel with a clear message if not
+- [x] Overtime: start a new employee at every row with an ID, and stop when the first data row has no ID
+- [x] Attendance: stop with a clear message when a row has an ID but no name
+- [x] Take the year of HRIS "DD/MM" dates from the selected period
+- [x] Attendance compare: also list days where HRIS has data and the manual report has none
+- [x] Overtime and OPTDRV compares: also list days where HRIS has data and the manual report has none
+- [x] Add tests for each fix
+- [x] Overtime: clear the Keterangan at each new ID, and add a test
 
 ## PR 3: Shared page and compact file slots
 - [ ] Add a compact file slot widget (label, filename, tick, clear, drop or browse)

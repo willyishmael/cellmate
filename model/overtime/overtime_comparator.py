@@ -12,6 +12,10 @@ class OvertimeComparator(BaseProcessor):
         super().__init__()
         self.formatter = formatter or ExportFileFormatter()
         self.overtime_index: dict[str, dict] = {}
+        # Employees in the manual report, in report order: ID -> {name, company_code}
+        self.report_employees: dict[str, dict] = {}
+        # HRIS overtime on days with no manual row, for employees in the report
+        self.hris_only: dict[str, dict] = {}
         
     def compare(
         self,
@@ -22,6 +26,8 @@ class OvertimeComparator(BaseProcessor):
         hris_file: str
     ) -> None:
         self.overtime_index = {}
+        self.report_employees = {}
+        self.hris_only = {}
         
         overtime_settings = self.apply_overtime_settings(settings)
         source_wb = self.load_source_wb(overtime_file)
@@ -85,9 +91,18 @@ class OvertimeComparator(BaseProcessor):
         employee_id = ""
         employee_name = ""
         notes = ""
-            
+
+        # Rows with an ID start a new employee -> (ID, name); stops if the first data row has no ID
+        blocks = self.find_overtime_blocks(ws, settings, last_data_row)
+
         for row in range(settings.data_start_row, last_data_row + 1):
-                
+            if row in blocks:
+                employee_id, employee_name = blocks[row]
+                notes = ""  # a new employee doesn't inherit the previous one's Keterangan
+                self.report_employees.setdefault(
+                    employee_id, {"name": employee_name, "company_code": sheet_company_code}
+                )
+
             date = ws.cell(row=row, column=settings.date_col).value
             shift = ws.cell(row=row, column=settings.shift_col).value
             overtime = ws.cell(row=row, column=settings.ovt_col).value
@@ -98,7 +113,7 @@ class OvertimeComparator(BaseProcessor):
             _notes = ws.cell(row=row, column=settings.notes_col).value
                 
             # Parse date as a date object and compare ranges using dates
-            formatted_date = format_date(date)
+            formatted_date = format_date(date, date_start_str)
             parsed_date = try_parse_date(formatted_date)
             if parsed_date is None:
                 continue
@@ -159,25 +174,15 @@ class OvertimeComparator(BaseProcessor):
         for col in range(start_date_col, ws.max_column + 1):
             cell_value = ws.cell(row=1, column=col).value
             try:
-                date = format_date(cell_value)
+                date = format_date(cell_value, date_start_str)
                 header_dates.append((col, date))
             except Exception:
                 continue
             
-        # Determine start and end columns based on date range
-        start_col = None
-        end_col = None
-        
-        for col, date in header_dates:
-            if date == date_start_str and start_col is None:
-                start_col = col
-            if date == date_end_str:
-                end_col = col
-
-        if start_col is None:
-            start_col = start_date_col
-        if end_col is None:
-            end_col = ws.max_column
+        # Find the period's start and end columns; stop if either date is missing
+        start_col, end_col = self.find_period_columns(
+            ws, "HRIS export", header_dates, 1, date_start_str, date_end_str
+        )
             
         print(f"Data rows: {start_row} to {ws.max_row}, Columns: {start_col} to {end_col}")
         
@@ -196,15 +201,41 @@ class OvertimeComparator(BaseProcessor):
                 if not overtime or str(overtime).strip() == "":
                     overtime = 0
                     
-                formatted_date = format_date(date)
+                formatted_date = format_date(date, date_start_str)
                 employee_id_str = str(employee_id).strip()
                 key = f"{formatted_date}_{employee_id_str}"
                 matched_overtime_record = self.overtime_index.get(key)
                 
                 if matched_overtime_record:
                     matched_overtime_record["hris_overtime"] = float(overtime)
+                elif employee_id_str in self.report_employees and float(overtime) != 0:
+                    # No manual row that day: list it with Manual empty
+                    employee = self.report_employees[employee_id_str]
+                    self.hris_only[key] = {
+                        "date": formatted_date,
+                        "employee_id": employee_id_str,
+                        "employee_name": employee["name"],
+                        "company_code": employee["company_code"],
+                        "hris_overtime": float(overtime),
+                    }
 
     def _print_overtime_index(self, overtime_index: dict[str, dict], targets: dict[str, Workbook]):
+        # HRIS-only days go right after the same employee's rows. An employee with no
+        # rows gets them after the nearest employee above them in the report that has rows.
+        new_rows: dict[str | None, list[dict]] = {}
+        has_rows = {r["employee_id"] for r in overtime_index.values()}
+        for emp_id in self.report_employees:
+            days = sorted((r for r in self.hris_only.values() if r["employee_id"] == emp_id), key=lambda r: r["date"])
+            if not days:
+                continue
+            anchor = self._anchor_employee(emp_id, has_rows)
+            new_rows.setdefault(anchor, []).extend(days)
+
+        last_row_of = {r["employee_id"]: key for key, r in overtime_index.items()}
+
+        for record in new_rows.pop(None, []):
+            self._append_hris_only_row(record, targets)
+
         for key, record in overtime_index.items():
             target_ws = targets[record["company_code"]].active
             target_ws.append([
@@ -219,12 +250,34 @@ class OvertimeComparator(BaseProcessor):
                 record["time_in"],
                 record["time_out"],
                 record["notes"]
-            ])        
-                    
-                    
-                
-                
-                
+            ])
+            if last_row_of.get(record["employee_id"]) == key:
+                for new_record in new_rows.pop(record["employee_id"], []):
+                    self._append_hris_only_row(new_record, targets)
 
-              
-    
+    def _anchor_employee(self, emp_id: str, has_rows: set[str]) -> str | None:
+        """The employee whose rows an HRIS-only day goes after (None = top of the file)."""
+        if emp_id in has_rows:
+            return emp_id
+        company = self.report_employees[emp_id]["company_code"]
+        order = list(self.report_employees)
+        for prev in reversed(order[:order.index(emp_id)]):
+            if prev in has_rows and self.report_employees[prev]["company_code"] == company:
+                return prev
+        return None
+
+    def _append_hris_only_row(self, record: dict, targets: dict[str, Workbook]) -> None:
+        """Manual empty, HRIS hours, Difference = 0 - HRIS; the other columns empty."""
+        targets[record["company_code"]].active.append([
+            None,
+            record["hris_overtime"],
+            0 - record["hris_overtime"],
+            record["date"],
+            record["employee_id"],
+            record["employee_name"],
+            None,
+            None,
+            None,
+            None,
+            None,
+        ])

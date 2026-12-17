@@ -78,25 +78,15 @@ class OvertimeOptdrvComparator(BaseProcessor):
         for col in range(settings.company_code_col + 1, ws.max_column + 1):
             cell_value = ws.cell(row=settings.date_header_row, column=col).value
             try:
-                date = format_date(cell_value)
+                date = format_date(cell_value, date_start_str)
                 header_dates.append((col, date))
             except Exception:
                 continue
             
-        # Determine start and end columns based on date range
-        start_col = None
-        end_col = None
-        
-        for col, date in header_dates:
-            if date == date_start_str and start_col is None:
-                start_col = col
-            if date == date_end_str:
-                end_col = col
-
-        if start_col is None:
-            start_col = settings.company_code_col + 1
-        if end_col is None:
-            end_col = ws.max_column
+        # Find the period's start and end columns; stop if either date is missing
+        start_col, end_col = self.find_period_columns(
+            ws, "manual report", header_dates, settings.date_header_row, date_start_str, date_end_str
+        )
             
         for row in range(settings.data_start_row, last_data_row + 1):
             company_code = ws.cell(row=row, column=settings.company_code_col).value
@@ -114,15 +104,31 @@ class OvertimeOptdrvComparator(BaseProcessor):
                 
                 if not date:
                     continue
-                if overtime in (None, "", " "):
-                    continue
-                
+
                 time_in = "07:00"
                 time_out = "19:00"
                 status = "Hadir (H)"
-                
-                formatted_date = format_date(date)
+
+                formatted_date = format_date(date, date_start_str)
                 key = f"{formatted_date}_{employee_id}"
+
+                # Blank day: keep a placeholder, written out only if HRIS has overtime
+                if overtime in (None, "", " "):
+                    if key not in self.overtime_index:
+                        self.overtime_index[key] = {
+                            "manual_blank": True,
+                            "hris_overtime": 0,
+                            "date": formatted_date,
+                            "employee_id": employee_id,
+                            "employee_name": employee_name,
+                            "status": status,
+                            "overtime": None,
+                            "time_in": time_in,
+                            "time_out": time_out,
+                            "notes": "",
+                            "company_code": company_code
+                        }
+                    continue
                 record = {
                     "hris_overtime": 0,
                     "date": formatted_date,
@@ -136,8 +142,9 @@ class OvertimeOptdrvComparator(BaseProcessor):
                     "company_code": company_code
                 }
             
-                if key in self.overtime_index:
-                    self.overtime_index[key]["overtime"] += float(overtime)
+                existing = self.overtime_index.get(key)
+                if existing and not existing.get("manual_blank"):
+                    existing["overtime"] += float(overtime)
                 else:
                     self.overtime_index[key] = record
                 
@@ -161,25 +168,15 @@ class OvertimeOptdrvComparator(BaseProcessor):
         for col in range(start_date_col, ws.max_column + 1):
             cell_value = ws.cell(row=1, column=col).value
             try:
-                date = format_date(cell_value)
+                date = format_date(cell_value, date_start_str)
                 header_dates.append((col, date))
             except Exception:
                 continue
             
-        # Determine start and end columns based on date range
-        start_col = None
-        end_col = None
-        
-        for col, date in header_dates:
-            if date == date_start_str and start_col is None:
-                start_col = col
-            if date == date_end_str:
-                end_col = col
-
-        if start_col is None:
-            start_col = start_date_col
-        if end_col is None:
-            end_col = ws.max_column
+        # Find the period's start and end columns; stop if either date is missing
+        start_col, end_col = self.find_period_columns(
+            ws, "HRIS export", header_dates, 1, date_start_str, date_end_str
+        )
             
         print(f"Data rows: {start_row} to {ws.max_row}, Columns: {start_col} to {end_col}")
         
@@ -198,7 +195,7 @@ class OvertimeOptdrvComparator(BaseProcessor):
                 if not overtime or str(overtime).strip() == "":
                     overtime = 0
                     
-                formatted_date = format_date(date)
+                formatted_date = format_date(date, date_start_str)
                 employee_id_str = str(employee_id).strip()
                 key = f"{formatted_date}_{employee_id_str}"
                 matched_overtime_record = self.overtime_index.get(key)
@@ -209,6 +206,24 @@ class OvertimeOptdrvComparator(BaseProcessor):
     def _print_overtime_index(self, overtime_index: dict[str, dict], targets: dict[str, Workbook]):
         for key, record in overtime_index.items():
             target_ws = targets[record["company_code"]].active
+            if record.get("manual_blank"):
+                # Blank in the manual report: listed only when HRIS has overtime
+                if record["hris_overtime"] == 0:
+                    continue
+                target_ws.append([
+                    None,
+                    record["hris_overtime"],
+                    0 - record["hris_overtime"],
+                    record["date"],
+                    record["employee_id"],
+                    record["employee_name"],
+                    record["status"],
+                    None,
+                    record["time_in"],
+                    record["time_out"],
+                    record["notes"]
+                ])
+                continue
             target_ws.append([
                 record["overtime"],
                 record["hris_overtime"],

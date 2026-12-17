@@ -1,6 +1,6 @@
 """OPTDRV overtime Extract and Compare on the operator/driver sample workbooks.
 
-The named checks record what the app does today, bugs included.
+The named checks cover the differences planted in the samples.
 """
 
 from conftest import END, OPTDRV_OVERTIME, START, read_outputs, rows_as_dicts
@@ -43,8 +43,14 @@ def test_compare_planted_differences(workdir):
     assert values("OBI-93030925", "2026-11-28") == (7.5, 0, 7.5)
     assert values("OBI-94040126", "2026-12-03") == (0, 7.5, -7.5)
 
-    # Blank manual cell, 7.5 in HRIS: not listed today
-    assert find(outputs, "OBI-93040126", "2026-12-05") == []
+    # Blank manual cell, 7.5 in HRIS: listed with Manual empty, Difference 0 - HRIS,
+    # and the fixed status and clock times
+    assert values("OBI-93040126", "2026-12-05") == (None, 7.5, -7.5)
+    [row] = find(outputs, "OBI-93040126", "2026-12-05")
+    assert (row["Status"], row["Overtime"], row["Time In"], row["Time Out"]) == ("Hadir (H)", None, "07:00", "19:00")
+
+    # Blank on both sides: not listed (DRIVER 04 on 20/12, after the HRIS export)
+    assert find(outputs, "OBI-93040126", "2026-12-20") == []
 
     # Employee missing from HRIS: every listed day has HRIS 0
     rows = find(outputs, "OBI-94050824")

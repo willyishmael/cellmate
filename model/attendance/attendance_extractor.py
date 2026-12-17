@@ -70,25 +70,15 @@ class AttendanceExtractor(BaseProcessor):
         for col in range(settings.company_code_col + 1, ws.max_column + 1):
             cell_value = ws.cell(row=settings.date_header_row, column=col).value
             try:
-                date = format_date(cell_value)
+                date = format_date(cell_value, date_start_str)
                 header_dates.append((col, date))
             except Exception:
                 continue
             
-        # Determine start and end columns based on date range
-        start_col = None
-        end_col = None
-        
-        for col, date in header_dates:
-            if date == date_start_str and start_col is None:
-                start_col = col
-            if date == date_end_str:
-                end_col = col
-
-        if start_col is None:
-            start_col = settings.company_code_col + 1
-        if end_col is None:
-            end_col = ws.max_column
+        # Find the period's start and end columns; stop if either date is missing
+        start_col, end_col = self.find_period_columns(
+            ws, "manual report", header_dates, settings.date_header_row, date_start_str, date_end_str
+        )
             
         print(f"Data rows: {settings.data_start_row} to {last_data_row}, Columns: {start_col} to {end_col}")
         
@@ -102,7 +92,9 @@ class AttendanceExtractor(BaseProcessor):
             if employee_id in settings.ignore_list:
                 continue
             
-            employee_name = ws.cell(row=row, column=settings.employee_name_col).value.strip()
+            employee_name_raw = ws.cell(row=row, column=settings.employee_name_col).value
+            self.check_employee_name(ws, row, settings.employee_name_col, employee_name_raw)
+            employee_name = str(employee_name_raw).strip()
             
             company_code_raw = ws.cell(row=row, column=settings.company_code_col).value
             company_code = str(company_code_raw).strip()
@@ -123,7 +115,7 @@ class AttendanceExtractor(BaseProcessor):
                 if status == "":
                     continue
                 
-                formatted_date = format_date(date_raw)
+                formatted_date = format_date(date_raw, date_start_str)
                 ws_target = targets[company_code].active
                 ws_target.append([
                     formatted_date,

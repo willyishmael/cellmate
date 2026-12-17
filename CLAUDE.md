@@ -15,7 +15,7 @@ These rules come first. Follow them every time.
 ## Commands
 
 ```bash
-source venv/bin/activate         # use venv/ (.venv/ is missing PySide6)
+source venv/bin/activate
 python main.py                   # run the app
 APP_VERSION=1.2.3 python main.py # override the version used by the title and update check
 ```

@@ -7,8 +7,15 @@ Approved by William on 2026-11-30. Steps are tracked in [PROGRESS.md](PROGRESS.m
 - `requirements.txt` and a CI workflow that runs the tests.
 
 ## 2. Wrong-number bugs
-- **Missing dates:** before processing, check that the selected start and end dates exist in the imported report. If not, cancel and tell the user to fix the file. Today the app silently processes every column instead.
-- **Merged name cells:** names only exist in the first row of each block. Carry the name down to the rows below, and stop with an error if a block's first row has no name. This also fixes overtime rows being credited to the previous employee, and the crash on a blank name.
+- **Missing dates:** before processing, check that the selected start and end dates exist in the manual report and the HRIS export. If not, cancel and tell the user which file to fix. Today the app silently processes every column instead. The overtime manual report is not checked: it has one row per overtime entry, so the period's first and last days may have no row.
+- **Overtime employee blocks:** in the overtime report, each employee is a block of rows. The ID and name are only in the block's first row. The report is edited by hand: the NO column may be empty or out of order, and merges may be missing.
+  - Today the app carries the last ID it saw down to the rows below, but only from rows with an overtime entry. A block whose first row has no entry is credited to the previous employee.
+  - Fix: the ID is the checkpoint. Every row with an ID starts a new employee, and rows without an ID belong to the employee above. The NO column and merged cells are not used.
+  - Stop before saving, saying which sheet, row and column to fix, only when:
+    - the first data row has no ID (the report, or the template's Data Start Row or Employee ID Column, is wrong). A sheet with no data at all is skipped.
+    - a row has a different employee's name but no ID (the ID was forgotten).
+- **Overtime Keterangan carried to the next employee:** the Keterangan is carried down to rows without one, but isn't cleared when a new employee starts, so a note can show on another employee's row. Fix: clear it at each new ID, like the ID and name. Within one employee's rows it is still carried down.
+- **Blank name in the attendance report:** a row with an ID but no name crashes Extract with an unclear error. Stop instead, and say which sheet and row to fix.
 - **HRIS dates without a year:** the HRIS export writes dates as "26/11", and the app fills in today's year. Take the year from the selected period instead: a month before the start month belongs to the next year. Dates that already have a year are unchanged.
 - **Days with HRIS data but no manual data (attendance, overtime and OPTDRV compares):**
   - Why: William checks the manual reports against HRIS every day. Every day where the two differ must be in the output, including a day where only one side has data.
@@ -17,18 +24,19 @@ Approved by William on 2026-11-30. Steps are tracked in [PROGRESS.md](PROGRESS.m
     1. The employee is in the manual report. Employees missing from the manual report are not listed here (PR 6 covers them).
     2. HRIS has a value for that day.
     3. The manual report has no value for that day:
-       - Attendance: the cell is blank, cek or SKORS.
+       - Attendance: the cell is blank. (cek, SKORS and other unknown codes are already listed today, with Manual empty.)
        - Overtime: the employee has no overtime row for that day, or the row's hours can't be read (e.g. "3" without a multiplier).
        - OPTDRV: the cell is blank.
-  - No row when both sides are empty.
+  - No row when both sides are empty. Exception: an attendance cek or SKORS cell with HRIS empty stays listed, as today (the timesheet still needs checking).
   - The new row:
     - Manual: empty.
     - HRIS: the HRIS value.
     - Difference: attendance FALSE, as for other days that don't match. Overtime and OPTDRV: 0 − HRIS (HRIS 6 gives -6). Never empty.
     - Tanggal, Employee ID, Nama Karyawan: from the manual report.
-    - Status, Overtime, Time In, Time Out, Keterangan: empty.
-  - Rows the compares output today stay exactly the same.
-  - Examples from the test files: KARYAWAN 03 on 11/12 (attendance, HRIS "Cuti (C)"), KARYAWAN 17 on 09/12 (overtime, HRIS 6), OPERATOR 04 on 05/12 (OPTDRV, HRIS 7.5).
+    - Status, Overtime, Time In, Time Out, Keterangan: empty. Except OPTDRV, which keeps its fixed Status "Hadir (H)", Time In 07:00 and Time Out 19:00.
+    - Position: next to the same employee's rows, in date order. Overtime: after the employee's existing rows, or where the employee's block is in the report if they have none.
+  - Rows the compares output today stay exactly the same, in the same order.
+  - Examples from the test files: KARYAWAN 03 on 11/12 (attendance, HRIS "Cuti (C)"), KARYAWAN 12 on 05/12 and KARYAWAN 17 on 09/12 (overtime, HRIS 6), DRIVER 04 on 05/12 (OPTDRV, HRIS 7.5).
 
 ## 3. Department overtime check (new procedure)
 Checks a department's manual reports against the HRIS overtime export. The existing one-way compares stay as they are.

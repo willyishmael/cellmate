@@ -92,25 +92,15 @@ class AttendanceComparator(BaseProcessor):
         for col in range(settings.company_code_col + 1, ws.max_column + 1):
             cell_value = ws.cell(row=settings.date_header_row, column=col).value
             try:
-                date = format_date(cell_value)
+                date = format_date(cell_value, date_start_str)
                 header_dates.append((col, date))
             except Exception:
                 continue
             
-        # Determine start and end columns based on date range
-        start_col = None
-        end_col = None
-        
-        for col, date in header_dates:
-            if date == date_start_str and start_col is None:
-                start_col = col
-            if date == date_end_str:
-                end_col = col
-
-        if start_col is None:
-            start_col = settings.company_code_col + 1
-        if end_col is None:
-            end_col = ws.max_column
+        # Find the period's start and end columns; stop if either date is missing
+        start_col, end_col = self.find_period_columns(
+            ws, "manual report", header_dates, settings.date_header_row, date_start_str, date_end_str
+        )
             
         print(f"Data rows: {settings.data_start_row} to {last_data_row}, Columns: {start_col} to {end_col}")
         
@@ -122,6 +112,7 @@ class AttendanceComparator(BaseProcessor):
 
             if not employee_id or str(employee_id).strip() in settings.ignore_list:
                 continue
+            self.check_employee_name(ws, row, settings.employee_name_col, employee_name)
 
             if company_code not in targets:
                 continue
@@ -129,13 +120,33 @@ class AttendanceComparator(BaseProcessor):
             for col in range(start_col, end_col + 1):
                 code = ws.cell(row=row, column=col).value
                 date = ws.cell(row=settings.date_header_row, column=col).value
-                if not code or str(code).strip() == "" or not date:
+                if not date:
                     continue
 
-                formatted_date = format_date(date)
+                formatted_date = format_date(date, date_start_str)
                 employee_id_str = str(employee_id).strip()
 
                 key = f"{formatted_date}_{employee_id_str}"
+
+                # Blank day: keep a placeholder, written out only if HRIS has a value
+                if not code or str(code).strip() == "":
+                    if key not in self.attendance_index:
+                        self.attendance_index[key] = {
+                            "manual_blank": True,
+                            "hris_status": "",
+                            "date": formatted_date,
+                            "employee_id": employee_id_str,
+                            "employee_name": employee_name or "",
+                            "company_code": company_code,
+                            "status_code": "",
+                            "status": "",
+                            "overtime": "",
+                            "timein": "",
+                            "timeout": "",
+                            "notes": "",
+                        }
+                    continue
+
                 status, timein, timeout = self.map_status_by_code(code)
                 
                 record = {
@@ -152,7 +163,8 @@ class AttendanceComparator(BaseProcessor):
                     "notes": ""
                 }
                 
-                if key in self.attendance_index:
+                existing = self.attendance_index.get(key)
+                if existing and not existing.get("manual_blank"):
                     self.duplicates.append(record)
                 else:
                     self.attendance_index[key] = record
@@ -177,25 +189,15 @@ class AttendanceComparator(BaseProcessor):
         for col in range(5, ws.max_column + 1):
             cell_value = ws.cell(row=1, column=col).value
             try:
-                date = format_date(cell_value)
+                date = format_date(cell_value, date_start_str)
                 header_dates.append((col, date))
             except Exception:
                 continue
             
-        # Determine start and end columns based on date range
-        start_col = None
-        end_col = None
-        
-        for col, date in header_dates:
-            if date == date_start_str and start_col is None:
-                start_col = col
-            if date == date_end_str:
-                end_col = col
-
-        if start_col is None:
-            start_col = settings.company_code_col + 1
-        if end_col is None:
-            end_col = ws.max_column
+        # Find the period's start and end columns; stop if either date is missing
+        start_col, end_col = self.find_period_columns(
+            ws, "HRIS export", header_dates, 1, date_start_str, date_end_str
+        )
         
         # Process each row of data
         for row in range(start_row, ws.max_row + 1):
@@ -207,7 +209,7 @@ class AttendanceComparator(BaseProcessor):
                 if not status or str(status).strip() == "" or not date:
                     continue
                 
-                formatted_date = format_date(date)
+                formatted_date = format_date(date, date_start_str)
                 employee_id_str = str(employee_id).strip()
                 key = f"{formatted_date}_{employee_id_str}"
                 matched_record = self.attendance_index.get(key)
@@ -221,6 +223,9 @@ class AttendanceComparator(BaseProcessor):
         targets: dict[str, Workbook]
     ) -> None:
         for key, record in attendance_index.items():
+            # Blank in the manual report and empty in HRIS: nothing to report
+            if record.get("manual_blank") and not record.get("hris_status"):
+                continue
             company_code = record.get("company_code")
             ws_target = targets.get(company_code).active
             ws_target.append([
