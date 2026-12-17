@@ -31,7 +31,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Move the Attendance, Overtime and OPTDRV pages onto the base page and file slots, and delete the old drop area
 
 ## PR 4: Log panel
-- [ ] Replace `print()` in the processors with `logging`
+- [x] Replace `print()` in the processors with `logging`
 - [ ] Add a log file in the app data folder
 - [ ] Add a log panel to the bottom of the base page
 - [ ] Log rows and date headers outside the period as warnings

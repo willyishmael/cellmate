@@ -1,3 +1,4 @@
+import logging
 from typing import Optional
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
@@ -6,6 +7,8 @@ from model.data_class.settings import OvertimeSettings
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
 from model.helper.date_utils import format_date, try_parse_date
+
+logger = logging.getLogger(__name__)
 
 class OvertimeExtractor(BaseProcessor):
     def __init__(
@@ -22,12 +25,12 @@ class OvertimeExtractor(BaseProcessor):
         date_end_str: str, 
         overtime_file: str  
     ):
-        print(f"OvertimeExtractor: Starting extraction for file: {overtime_file}")
+        logger.info("Starting extraction for file: %s", overtime_file)
         overtime_settings = self.apply_overtime_settings(settings)
         source_wb = self.load_source_wb(overtime_file)
         output_dir = self.get_output_dir(overtime_file)
         source_ws = self.get_source_sheets(source_wb, overtime_settings.sheet_names)
-        print(f"Date Start: {date_start_str}, Date End: {date_end_str}")
+        logger.info("Date Start: %s, Date End: %s", date_start_str, date_end_str)
         
         targets = {
             code: self.formatter.prepare_workbook(code, WorkbookType.EXTRACT)
@@ -61,7 +64,7 @@ class OvertimeExtractor(BaseProcessor):
             # Determine company code by ws title
             ws_title = ws.title
             company_code = self._company_code_from_sheet_title(ws_title)
-            print(f"Processing sheet: {ws.title} for company code: {company_code}")
+            logger.info("Processing sheet: %s for company code: %s", ws.title, company_code)
             
             if not company_code:
                 return

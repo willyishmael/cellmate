@@ -176,7 +176,6 @@ def save_target_workbooks(
                     logger.exception("Formatter failed for workbook %s; continuing to save attempt", file_name)
 
             save_workbook_with_fallback(twb, out_path, formatter=formatter)
-            logger.info("Saved %s", out_path)
             saved.append(out_path)
         except Exception as exc:
             logger.exception("Failed to save workbook for code %s", code)

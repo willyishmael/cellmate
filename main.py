@@ -1,4 +1,5 @@
 # main.py
+import logging
 import sys
 from PySide6.QtWidgets import QApplication
 from PySide6.QtGui import QIcon
@@ -7,6 +8,8 @@ from ui.main_window import MainWindow
 from model.helper.app_data import ensure_templates_json, resource_path
 
 if __name__ == "__main__":
+    # Show processing logs in the terminal, as the old print() calls did
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     ensure_templates_json()
     app = QApplication(sys.argv)
     # Set application window icon (taskbar/titlebar)

@@ -1,3 +1,4 @@
+import logging
 from typing import Optional
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
@@ -6,6 +7,8 @@ from model.data_class.settings import OvertimeOptDrvSettings
 from model.helper.date_utils import format_date
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
+
+logger = logging.getLogger(__name__)
 
 
 class OvertimeOptdrvComparator(BaseProcessor):
@@ -30,7 +33,7 @@ class OvertimeOptdrvComparator(BaseProcessor):
         output_dir = self.get_output_dir(overtime_file)
         source_ws = self.get_source_sheets(source_wb, overtime_settings.sheet_names)
         hris_ws = self.get_hris_source_sheets(hris_wb)
-        print(f"Date Start: {date_start_str}, Date End: {date_end_str}")
+        logger.info("Date Start: %s, Date End: %s", date_start_str, date_end_str)
         
         targets = {
             code: self.formatter.prepare_workbook(code, WorkbookType.COMPARE)
@@ -63,7 +66,7 @@ class OvertimeOptdrvComparator(BaseProcessor):
         date_start_str: str, 
         date_end_str: str
     ) -> None:
-        print(f"Processing source sheet: {ws.title}")
+        logger.info("Processing source sheet: %s", ws.title)
         
         # Find last non-empty cell in row_counter_col, from bottom up
         last_data_row = settings.data_start_row
@@ -156,7 +159,7 @@ class OvertimeOptdrvComparator(BaseProcessor):
         date_start_str: str, 
         date_end_str: str
     ) -> None:
-        print(f"Processing HRIS sheet: {ws.title}")
+        logger.info("Processing HRIS sheet: %s", ws.title)
         
         start_row = 2
         start_date_col = 8
@@ -178,7 +181,7 @@ class OvertimeOptdrvComparator(BaseProcessor):
             ws, "HRIS export", header_dates, 1, date_start_str, date_end_str
         )
             
-        print(f"Data rows: {start_row} to {ws.max_row}, Columns: {start_col} to {end_col}")
+        logger.info("Data rows: %s to %s, Columns: %s to %s", start_row, ws.max_row, start_col, end_col)
         
         for row in range(start_row, ws.max_row + 1):
             employee_id_raw = ws.cell(row=row, column=id_col).value
