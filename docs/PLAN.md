@@ -68,7 +68,7 @@ Approved by William on 2026-11-30. Sections follow the PR order. Steps are track
 - When: before PR 6 and PR 7, so the HRIS template picker and the department check page are built into the new layout.
 - Mockup approved by William on 2026-12-17.
 - Changes:
-  - **File slots:** the label (and its note) on the first line, the filename on its own full-width line below. The tick and ✕ stay at the right of the first line.
+  - **File slots:** the label (and its note) on the first line, the filename on its own full-width line below. The tick and ✕ stay at the right of the first line. A long filename wraps onto a second line; only a name too long for two lines is shortened in the middle. The file slots scroll if the window is too short; Extract and Compare stay fixed below them.
   - **Width:** file side and settings side half and half (now 2:3).
   - **Labels above their boxes,** so the full labels fit two boxes per line.
   - **Dates:** Period on its own line, then Start Date and End Date side by side.

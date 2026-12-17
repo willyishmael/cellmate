@@ -38,7 +38,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 
 ## PR 5: Page layout
 - [x] File slots: the filename on its own line under the label
-- [ ] Settings form: half-and-half width, labels above boxes, two number fields per line (columns, then rows), Period on its own line with the dates side by side
+- [x] Settings form: half-and-half width, labels above boxes, two number fields per line (columns, then rows), Period on its own line with the dates side by side; the file slots scroll above fixed Extract and Compare buttons
 - [ ] Draw the settings form controls at one height, in light and dark mode
 
 ## PR 6: HRIS export templates

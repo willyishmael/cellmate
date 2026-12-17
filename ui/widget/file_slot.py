@@ -11,7 +11,14 @@ EXCEL_EXTENSIONS = (".xlsx", ".xls")
 
 
 class _ElidedLabel(QLabel):
-    """A label that shortens its text in the middle to fit its current width."""
+    """A label that shows its text on up to two lines to fit its current width.
+
+    A long text wraps onto a second line (at a space when there is one). Text that
+    still doesn't fit is shortened in the middle of the second line, so the end
+    (e.g. ".xlsx") stays visible.
+    """
+
+    MAX_LINES = 2
 
     def __init__(self):
         super().__init__()
@@ -28,7 +35,22 @@ class _ElidedLabel(QLabel):
         self._elide()
 
     def _elide(self) -> None:
-        self.setText(self.fontMetrics().elidedText(self._full_text, Qt.ElideMiddle, max(self.width(), 20)))
+        text = self._full_text
+        fm = self.fontMetrics()
+        width = max(self.width(), 20)
+        if fm.horizontalAdvance(text) <= width:
+            shown = text
+        else:
+            # Longest start that fits on the first line, broken at a space if one is near the end
+            fit = 1
+            while fit < len(text) and fm.horizontalAdvance(text[:fit + 1]) <= width:
+                fit += 1
+            space = text.rfind(" ", 0, fit + 1)
+            cut = space + 1 if space > fit // 2 else fit
+            first, rest = text[:cut].rstrip(), text[cut:].lstrip()
+            shown = first + "\n" + fm.elidedText(rest, Qt.ElideMiddle, width)
+        if shown != self.text():
+            self.setText(shown)
 
 
 class FileSlot(QFrame):

@@ -1,18 +1,24 @@
 from PySide6.QtWidgets import QTextEdit
 
+from ui.widget.form_field_group import field_label
+
 class MultiTextFieldGroup:
-    """A group of multi-line text fields based on provided configurations."""
+    """Multi-line text fields, each across the form with its label above the box."""
     
     def __init__(self, configs, parent_layout):
-        self.configs = {}
+        self.configs = {}  # key -> placeholder
+        self.labels = {}   # key -> label
         self.required_fields = ["sheet_names"]
         
         for attr, placeholder in configs.items():
             field = self.create_text_area(placeholder)
             key = self.snake_case(attr)
             self.configs[key] = placeholder
+            self.labels[key] = attr
             setattr(self, f"field_{key}", field)
-            parent_layout.addRow(f"{attr}:", field)
+            parent_layout.addWidget(field_label(attr))
+            parent_layout.addWidget(field)
+            parent_layout.addSpacing(8)
             
     def snake_case(self, text):
         """Convert text to snake_case."""
@@ -58,6 +64,6 @@ class MultiTextFieldGroup:
             field_name = f"field_{key}"
             field = getattr(self, field_name, None)
             if field and field.toPlainText().strip() == "" and key in self.required_fields:
-                return False, f"Please fill in the '{self.configs[key]}' field."
+                return False, f"Please fill in the '{self.labels[key]}' field."
         return True, ""
     

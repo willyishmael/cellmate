@@ -2,14 +2,14 @@ from typing import Callable
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QFormLayout, QFrame, QHBoxLayout, QInputDialog, QLabel, QMessageBox,
+    QFrame, QHBoxLayout, QInputDialog, QLabel, QMessageBox,
     QPushButton, QScrollArea, QSplitter, QVBoxLayout, QWidget,
 )
 
 from model.template_model import Template
 from ui.widget.company_code_checkbox import CompanyCodeCheckbox
 from ui.widget.file_slot import FileSlot
-from ui.widget.form_field_group import FormFieldGroup
+from ui.widget.form_field_group import FormFieldGroup, field_label
 from ui.widget.loading_dialog import LoadingDialog
 from ui.widget.log_panel import LogPanel
 from ui.widget.multi_text_field_group import MultiTextFieldGroup
@@ -44,8 +44,8 @@ class BasePage(QWidget):
 
         top_layout = QHBoxLayout()
         top_layout.setContentsMargins(0, 0, 0, 0)
-        top_layout.addLayout(self._build_left_panel(), 2)
-        top_layout.addLayout(self._build_right_panel(), 3)
+        top_layout.addLayout(self._build_left_panel(), 1)
+        top_layout.addLayout(self._build_right_panel(), 1)
         top = QWidget()
         top.setLayout(top_layout)
 
@@ -76,10 +76,10 @@ class BasePage(QWidget):
         """The view model function that runs Compare: f(settings, start, end, manual_file, hris_file)."""
         raise NotImplementedError
 
-    def add_fields_before_dates(self, form: QFormLayout) -> None:
+    def add_fields_before_dates(self, form: QVBoxLayout) -> None:
         """Add rows above the start and end dates."""
 
-    def add_extra_fields(self, form: QFormLayout) -> None:
+    def add_extra_fields(self, form: QVBoxLayout) -> None:
         """Add rows after the settings fields."""
 
     def extra_settings(self) -> dict:
@@ -98,9 +98,15 @@ class BasePage(QWidget):
         left_panel = QVBoxLayout()
         self.manual_slot = FileSlot(self.manual_label)
         self.hris_slot = FileSlot(self.hris_label, note="Compare only")
-        left_panel.addWidget(self.manual_slot)
-        left_panel.addWidget(self.hris_slot)
-        left_panel.addStretch(1)
+
+        # The file slots scroll when the window is short; the buttons below stay in place
+        slots_widget = QWidget()
+        slots_box = QVBoxLayout(slots_widget)
+        slots_box.setContentsMargins(0, 0, 14, 0)  # room for the scroll bar
+        slots_box.addWidget(self.manual_slot)
+        slots_box.addWidget(self.hris_slot)
+        slots_box.addStretch(1)
+        left_panel.addWidget(self._scroll_area(slots_widget), 1)
 
         btn_extract = QPushButton("📊 Extract Data")
         btn_compare = QPushButton("🔍 Compare Data")
@@ -125,19 +131,20 @@ class BasePage(QWidget):
         template_bar_widget.setLayout(self.template_bar)
         right_panel.addWidget(template_bar_widget)
 
-        form_layout = QFormLayout()
-        form_layout.setLabelAlignment(Qt.AlignRight)
-        form_layout.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
-        form_layout.setFormAlignment(Qt.AlignTop)
-        form_layout.setHorizontalSpacing(15)
-        form_layout.setVerticalSpacing(15)
+        # Labels above their boxes, top to bottom
+        form_layout = QVBoxLayout()
+        form_layout.setSpacing(2)
 
         self.add_fields_before_dates(form_layout)
         self.period_date_widget = PeriodDateWidget()
-        form_layout.addRow(self.period_date_widget)
+        form_layout.addWidget(self.period_date_widget)
+        form_layout.addSpacing(8)
 
         self.company_codes_layout = CompanyCodeCheckbox()
-        form_layout.addRow("Company Codes:", self.company_codes_layout)
+        self.company_codes_layout.layout().setContentsMargins(0, 0, 0, 0)
+        form_layout.addWidget(field_label("Company Codes"))
+        form_layout.addWidget(self.company_codes_layout)
+        form_layout.addSpacing(8)
 
         self.form_field_group = FormFieldGroup(self.field_configs, form_layout)
         self.multi_text_field_group = MultiTextFieldGroup(self.text_configs, form_layout)
@@ -146,20 +153,25 @@ class BasePage(QWidget):
         # The form scrolls when the window is short, so the app fits small screens
         form_widget = QWidget()
         form_box = QVBoxLayout(form_widget)
-        form_box.setContentsMargins(0, 0, 8, 0)  # room for the scroll bar
+        form_box.setContentsMargins(0, 0, 14, 0)  # room for the scroll bar
         form_box.addLayout(form_layout)
         form_box.addStretch(1)
 
+        right_panel.addWidget(self._scroll_area(form_widget), 1)
+        return right_panel
+
+    @staticmethod
+    def _scroll_area(content: QWidget) -> QScrollArea:
+        """A frameless, vertical-only scroll area on the page's own background."""
         scroll = QScrollArea()
-        scroll.setWidget(form_widget)
+        scroll.setWidget(content)
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         # Same background as the page, not a separate box
         scroll.viewport().setAutoFillBackground(False)
-        form_widget.setAutoFillBackground(False)
-        right_panel.addWidget(scroll, 1)
-        return right_panel
+        content.setAutoFillBackground(False)
+        return scroll
 
     # --- templates --------------------------------------------------------------------
 
