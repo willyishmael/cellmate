@@ -62,6 +62,11 @@ Checks a department's manual reports against the HRIS overtime export. The exist
 ## 7. Shared page
 - Move the code duplicated across the three track pages into one shared base page.
 - **Compact file slots:** replace the large stacked drop boxes with one slim row per required file: label, filename (or "Drop or browse"), a tick when loaded, and a clear button. Each row accepts a drop or a click to browse, so a procedure needing 4 files stays tidy.
+- Slots per page. There are two HRIS exports: HRIS Attendance (Kehadiran) and HRIS Overtime (Rekap Lembur).
+  - Attendance: Attendance, HRIS Attendance (note "Compare only").
+  - Overtime: Overtime, HRIS Overtime (note "Compare only").
+  - OPTDRV Overtime: OPTDRV Overtime, HRIS Overtime (note "Compare only").
+  - Department check (PR 6): Attendance, Overtime and OPTDRV Overtime (both noted "optional"), HRIS Overtime.
 
 ## Housekeeping
 - Update the build commands in README.md and `.github/copilot-instructions.md` to match BUILD_INSTRUCTIONS.md.

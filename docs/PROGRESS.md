@@ -26,7 +26,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Overtime: clear the Keterangan at each new ID, and add a test
 
 ## PR 3: Shared page and compact file slots
-- [ ] Add a compact file slot widget (label, filename, tick, clear, drop or browse)
+- [x] Add a compact file slot widget (label, filename, tick, clear, drop or browse)
 - [ ] Add a shared base page with the common page code
 - [ ] Move the Attendance, Overtime and OPTDRV pages onto the base page and file slots
 
