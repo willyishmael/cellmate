@@ -23,6 +23,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Attendance compare: also list days where HRIS has data and the manual report has none
 - [x] Overtime and OPTDRV compares: also list days where HRIS has data and the manual report has none
 - [x] Add tests for each fix
+- [x] Overtime: clear the Keterangan at each new ID, and add a test
 
 ## PR 3: Shared page and compact file slots
 - [ ] Add a compact file slot widget (label, filename, tick, clear, drop or browse)

@@ -98,6 +98,7 @@ class OvertimeComparator(BaseProcessor):
         for row in range(settings.data_start_row, last_data_row + 1):
             if row in blocks:
                 employee_id, employee_name = blocks[row]
+                notes = ""  # a new employee doesn't inherit the previous one's Keterangan
                 self.report_employees.setdefault(
                     employee_id, {"name": employee_name, "company_code": sheet_company_code}
                 )

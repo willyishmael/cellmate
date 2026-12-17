@@ -139,6 +139,26 @@ def test_entry_on_second_row_of_block_goes_to_that_employee(workdir):
         assert (row["Employee ID"], row["Nama Karyawan"]) == ("OBI-90021223", "KARYAWAN 02")
 
 
+def test_keterangan_is_not_carried_to_the_next_employee(workdir):
+    # KARYAWAN 02 (rows 11-14) gets an entry with no Keterangan. The employee above,
+    # KARYAWAN 03, has "PERBAIKAN PIPA", which must not carry over.
+    # KARYAWAN 06's second entry (row 16) loses its Keterangan: it still takes
+    # "LONGSHIFT" from their own first row, as before.
+    def edit(wb):
+        ws = wb["PTM"]
+        ws["F12"], ws["G12"], ws["J12"], ws["K12"] = "2026-12-03", "SIANG", "2(X2)", 4
+    edit_workbook(workdir / "overtime_msc.xlsx", edit)
+    edit_workbook(workdir / "overtime_msc.xlsx", set_cell("PTM", "M16", None))
+
+    for outputs in run_overtime(workdir):
+        [ptm] = [rows for name, rows in outputs.items() if " PTM " in name]
+        rows = rows_as_dicts(ptm)
+        [new] = [r for r in rows if r["Nama Karyawan"] == "KARYAWAN 02"]
+        assert new["Keterangan"] is None
+        [same] = [r for r in rows if r["Nama Karyawan"] == "KARYAWAN 06" and r["Tanggal"] == "2026-12-01"]
+        assert same["Keterangan"] == "LONGSHIFT"
+
+
 def expected_rows(name):
     return json.loads((EXPECTED / f"{name}.json").read_text())
 

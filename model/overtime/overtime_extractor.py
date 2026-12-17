@@ -87,6 +87,7 @@ class OvertimeExtractor(BaseProcessor):
             for row in range(settings.data_start_row, last_data_row + 1):
                 if row in blocks:
                     employee_id, employee_name = blocks[row]
+                    notes = ""  # a new employee doesn't inherit the previous one's Keterangan
 
                 date = ws.cell(row=row, column=settings.date_col).value
                 shift = ws.cell(row=row, column=settings.shift_col).value

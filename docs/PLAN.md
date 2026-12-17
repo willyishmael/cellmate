@@ -14,6 +14,7 @@ Approved by William on 2026-11-30. Steps are tracked in [PROGRESS.md](PROGRESS.m
   - Stop before saving, saying which sheet, row and column to fix, only when:
     - the first data row has no ID (the report, or the template's Data Start Row or Employee ID Column, is wrong). A sheet with no data at all is skipped.
     - a row has a different employee's name but no ID (the ID was forgotten).
+- **Overtime Keterangan carried to the next employee:** the Keterangan is carried down to rows without one, but isn't cleared when a new employee starts, so a note can show on another employee's row. Fix: clear it at each new ID, like the ID and name. Within one employee's rows it is still carried down.
 - **Blank name in the attendance report:** a row with an ID but no name crashes Extract with an unclear error. Stop instead, and say which sheet and row to fix.
 - **HRIS dates without a year:** the HRIS export writes dates as "26/11", and the app fills in today's year. Take the year from the selected period instead: a month before the start month belongs to the next year. Dates that already have a year are unchanged.
 - **Days with HRIS data but no manual data (attendance, overtime and OPTDRV compares):**
