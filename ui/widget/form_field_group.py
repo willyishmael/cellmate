@@ -1,5 +1,7 @@
 from PySide6.QtWidgets import QGridLayout, QLabel, QLineEdit
 
+from ui.widget.settings_form_style import FIELD_HEIGHT
+
 
 def field_label(text: str) -> QLabel:
     """The label shown above a box in the settings form."""
@@ -46,7 +48,7 @@ class FormFieldGroup:
     def create_fields(self, placeholder):
         field = QLineEdit()
         field.setPlaceholderText(placeholder)
-        field.setFixedHeight(28)
+        field.setFixedHeight(FIELD_HEIGHT)
         return field
 
     def load_settings(self, settings):

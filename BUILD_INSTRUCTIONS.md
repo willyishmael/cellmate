@@ -30,6 +30,8 @@ pyinstaller `
   --icon=data\icon.ico `
   --add-data "data\\icon.ico;data" `
   --add-data "data\\templates.json;data" `
+  --add-data "data\\arrow_light.svg;data" `
+  --add-data "data\\arrow_dark.svg;data" `
   --hidden-import=PySide6.QtCore `
   --hidden-import=PySide6.QtGui `
   --hidden-import=PySide6.QtWidgets `
@@ -75,6 +77,8 @@ pyinstaller \
   --name Cellmate \
   --icon=data/icon.icns \
   --add-data "data/templates.json:data" \
+  --add-data "data/arrow_light.svg:data" \
+  --add-data "data/arrow_dark.svg:data" \
   --hidden-import=PySide6.QtCore \
   --hidden-import=PySide6.QtGui \
   --hidden-import=PySide6.QtWidgets \
@@ -145,7 +149,7 @@ For distribution outside your machine, code-sign the `.app`:
 
 1. Add bundle identifier to the build command:
    ```bash
-   pyinstaller --noconfirm --windowed --name Cellmate --osx-bundle-identifier com.yourcompany.cellmate --add-data "data/templates.json:data" --collect-all PySide6 main.py
+   pyinstaller --noconfirm --windowed --name Cellmate --osx-bundle-identifier com.yourcompany.cellmate --add-data "data/templates.json:data" --add-data "data/arrow_light.svg:data" --add-data "data/arrow_dark.svg:data" --collect-all PySide6 main.py
    ```
 
 2. Sign the app (requires a developer certificate):
@@ -162,7 +166,7 @@ For distribution outside your machine, code-sign the `.app`:
 
 ## Notes
 
-- **Data embedding**: `--add-data` bundles `data/templates.json` into the executable so the app can copy it to the user's writable location on first run.
+- **Data embedding**: `--add-data` bundles `data/templates.json` into the executable so the app can copy it to the user's writable location on first run. `data/arrow_light.svg` and `data/arrow_dark.svg` are the dropdown arrows in the settings form.
 - **PySide6 collection**: `--collect-all PySide6` ensures all Qt libraries are included.
 - **No console**: `--windowed` hides the console window (recommended for GUI apps).
 - **Confirm**: `--noconfirm` skips the build confirmation prompt.

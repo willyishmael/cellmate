@@ -3,6 +3,7 @@ from PySide6.QtWidgets import QDateEdit, QGridLayout, QWidget
 
 from ui.widget.form_field_group import field_label
 from ui.widget.period_dropdown import PeriodDropdown
+from ui.widget.settings_form_style import FIELD_HEIGHT
 
 
 class PeriodDateWidget(QWidget):
@@ -18,14 +19,14 @@ class PeriodDateWidget(QWidget):
         layout.setColumnStretch(1, 1)
 
         self.period_dropdown = PeriodDropdown()
-        self.period_dropdown.setFixedHeight(28)
+        self.period_dropdown.setFixedHeight(FIELD_HEIGHT)
 
         self.start_date_picker = QDateEdit()
         self.end_date_picker = QDateEdit()
         self.configure_date_picker(self.start_date_picker)
         self.configure_date_picker(self.end_date_picker)
-        self.start_date_picker.setFixedHeight(28)
-        self.end_date_picker.setFixedHeight(28)
+        self.start_date_picker.setFixedHeight(FIELD_HEIGHT)
+        self.end_date_picker.setFixedHeight(FIELD_HEIGHT)
 
         layout.addWidget(field_label("Period"), 0, 0, 1, 2)
         layout.addWidget(self.period_dropdown, 1, 0, 1, 2)

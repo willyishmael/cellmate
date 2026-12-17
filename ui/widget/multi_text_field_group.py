@@ -36,7 +36,7 @@ class MultiTextFieldGroup:
         """Create and return a QTextEdit with specified placeholder."""
         text_area = QTextEdit()
         text_area.setPlaceholderText(placeholder)
-        text_area.setFixedHeight(42)
+        text_area.setFixedHeight(64)  # about three lines
         return text_area
     
     def load_settings(self, settings):

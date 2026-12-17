@@ -14,6 +14,7 @@ from ui.widget.loading_dialog import LoadingDialog
 from ui.widget.log_panel import LogPanel
 from ui.widget.multi_text_field_group import MultiTextFieldGroup
 from ui.widget.period_date_widget import PeriodDateWidget
+from ui.widget.settings_form_style import apply_settings_form_style
 from ui.widget.template_bar import TemplateBar
 from ui.widget.worker import Worker
 from view_model.template_view_model import TemplateViewModel
@@ -45,7 +46,7 @@ class BasePage(QWidget):
         top_layout = QHBoxLayout()
         top_layout.setContentsMargins(0, 0, 0, 0)
         top_layout.addLayout(self._build_left_panel(), 1)
-        top_layout.addLayout(self._build_right_panel(), 1)
+        top_layout.addWidget(self._build_right_panel(), 1)
         top = QWidget()
         top.setLayout(top_layout)
 
@@ -118,8 +119,10 @@ class BasePage(QWidget):
         left_panel.addWidget(btn_compare)
         return left_panel
 
-    def _build_right_panel(self) -> QVBoxLayout:
-        right_panel = QVBoxLayout()
+    def _build_right_panel(self) -> QWidget:
+        right_widget = QWidget()
+        right_panel = QVBoxLayout(right_widget)
+        right_panel.setContentsMargins(0, 0, 0, 0)
         self.setting_label = QLabel("⚙ Settings")
         self.setting_label.setStyleSheet("font-weight: bold; font-size: 14px;")
         right_panel.addWidget(self.setting_label)
@@ -129,6 +132,8 @@ class BasePage(QWidget):
         self.template_bar.btn_new.clicked.connect(self.on_new_template)
         template_bar_widget = QWidget()
         template_bar_widget.setLayout(self.template_bar)
+        # Line up with the form fields below (which leave room for the scroll bar)
+        self.template_bar.setContentsMargins(0, 0, 14, 0)
         right_panel.addWidget(template_bar_widget)
 
         # Labels above their boxes, top to bottom
@@ -158,7 +163,8 @@ class BasePage(QWidget):
         form_box.addStretch(1)
 
         right_panel.addWidget(self._scroll_area(form_widget), 1)
-        return right_panel
+        apply_settings_form_style(right_widget)
+        return right_widget
 
     @staticmethod
     def _scroll_area(content: QWidget) -> QScrollArea:
