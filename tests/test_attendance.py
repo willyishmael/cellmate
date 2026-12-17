@@ -78,8 +78,13 @@ def test_compare_msc_planted_differences(workdir):
     rows = find(outputs, "OBI-91141125")
     assert rows and all(r["HRIS"] is None for r in rows)
 
-    # PR 2: HRIS only, blank in the report. Not listed today.
-    assert find(outputs, "OBI-90030626", "2026-12-11") == []
+    # Blank in the report, filled in HRIS: listed with Manual empty
+    [row] = find(outputs, "OBI-90030626", "2026-12-11")
+    assert (row["Manual"], row["HRIS"], row["Difference"]) == (None, "Cuti (C)", False)
+    assert (row["Status"], row["Overtime"], row["Time In"], row["Time Out"]) == (None, None, None, None)
+
+    # Blank on both sides (days after the HRIS export): not listed
+    assert find(outputs, "OBI-90021223", "2026-12-20") == []
 
     # Ignored ID and other departments' employees are left out
     assert find(outputs, "OBI-90010124") == []

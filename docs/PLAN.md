@@ -23,10 +23,10 @@ Approved by William on 2026-11-30. Steps are tracked in [PROGRESS.md](PROGRESS.m
     1. The employee is in the manual report. Employees missing from the manual report are not listed here (PR 6 covers them).
     2. HRIS has a value for that day.
     3. The manual report has no value for that day:
-       - Attendance: the cell is blank, cek or SKORS.
+       - Attendance: the cell is blank. (cek, SKORS and other unknown codes are already listed today, with Manual empty.)
        - Overtime: the employee has no overtime row for that day, or the row's hours can't be read (e.g. "3" without a multiplier).
        - OPTDRV: the cell is blank.
-  - No row when both sides are empty.
+  - No row when both sides are empty. Exception: an attendance cek or SKORS cell with HRIS empty stays listed, as today (the timesheet still needs checking).
   - The new row:
     - Manual: empty.
     - HRIS: the HRIS value.
