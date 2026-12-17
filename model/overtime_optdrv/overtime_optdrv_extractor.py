@@ -79,6 +79,9 @@ class OvertimeOptdrvExtractor(BaseProcessor):
             except Exception:
                 continue
             
+        # Warn about date row cells that aren't dates or skip a day (warn only)
+        self.warn_header_dates(ws, settings.date_header_row, settings.company_code_col + 1, date_start_str)
+
         # Find the period's start and end columns; stop if either date is missing
         start_col, end_col = self.find_period_columns(
             ws, "manual report", header_dates, settings.date_header_row, date_start_str, date_end_str

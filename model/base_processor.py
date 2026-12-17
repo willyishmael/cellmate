@@ -1,8 +1,13 @@
+import logging
+from datetime import date, timedelta
 from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 from model.data_class.settings import AttendanceSettings, OvertimeOptDrvSettings, OvertimeSettings
+from model.helper.date_utils import format_date, try_parse_date
+
+logger = logging.getLogger(__name__)
 
 class BaseProcessor:
     
@@ -222,6 +227,51 @@ class BaseProcessor:
                     "Employee ID Column, then try again."
                 )
         return blocks
+
+    def warn_row_outside_period(
+        self, ws: Worksheet, row: int, employee: str, row_date: date, date_start_str: str, date_end_str: str
+    ) -> None:
+        """Log a warning for an overtime report row dated outside the period (e.g. a wrong month or year)."""
+        logger.warning(
+            'Overtime report (sheet "%s"), row %s, %s: date %s is outside the period %s to %s, so it was skipped',
+            ws.title, row, employee or "no ID", row_date.isoformat(), date_start_str, date_end_str,
+        )
+
+    def warn_header_dates(self, ws: Worksheet, header_row: int, first_col: int, date_start_str: str) -> None:
+        """Log a warning for each cell in a report's date row that isn't a date or doesn't follow on.
+
+        Only the cells between the first and last date are checked, so labels or
+        totals before or after the dates are left alone. Warn only; nothing stops.
+        """
+        cells = []
+        for col in range(first_col, ws.max_column + 1):
+            value = ws.cell(row=header_row, column=col).value
+            parsed = None if value is None else try_parse_date(format_date(value, date_start_str))
+            cells.append((col, value, parsed))
+        dated = [i for i, (_, _, d) in enumerate(cells) if d is not None]
+        if not dated:
+            return
+        span = cells[dated[0]:dated[-1] + 1]
+
+        def where(col):
+            return f'Manual report (sheet "{ws.title}"), date row {header_row}, cell {get_column_letter(col)}{header_row}'
+
+        # Each column is the next day. A cell that isn't a date still takes its day's place.
+        expected = None
+        for i, (col, value, d) in enumerate(span):
+            if d is None:
+                shown = "(empty)" if value is None or str(value).strip() == "" else f'"{value}"'
+                logger.warning("%s: %s is not a date", where(col), shown)
+            elif expected is not None and d != expected:
+                logger.warning("%s: %s is not the next day (expected %s)", where(col), d.isoformat(), expected.isoformat())
+                # One wrong cell when the next cell carries on as expected: keep counting from
+                # the expected date, so only this cell is reported. Otherwise count on from here.
+                nxt = span[i + 1][2] if i + 1 < len(span) else None
+                if nxt != expected + timedelta(days=1):
+                    expected = d
+            elif expected is None:
+                expected = d
+            expected = expected + timedelta(days=1) if expected is not None else None
 
     def check_employee_name(self, ws: Worksheet, row: int, name_col: int, name) -> None:
         """Raise ValueError when a report row has an employee ID but no name."""

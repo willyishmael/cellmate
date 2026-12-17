@@ -129,6 +129,8 @@ class OvertimeComparator(BaseProcessor):
                 end_dt = parsed_date
 
             if not (start_dt <= parsed_date <= end_dt):
+                if shift or overtime or overtime_hours:  # a filled-in row, not a blank one
+                    self.warn_row_outside_period(ws, row, f"{employee_id} {employee_name}".strip(), parsed_date, date_start_str, date_end_str)
                 continue
                 
             if not shift or not overtime or not overtime_hours:
