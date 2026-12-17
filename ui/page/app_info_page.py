@@ -8,6 +8,7 @@ import sys
 from model.helper.app_data import user_templates_path
 from model.helper.update_checker import compare_versions, fetch_latest_release, DEFAULT_REPO
 from model.version import get_version
+from ui.widget import theme
 
 class AppInfoPage(QWidget):
     def __init__(self):
@@ -69,10 +70,12 @@ class AppInfoPage(QWidget):
 
         # Status label for update checks
         self.status_label = QLabel("Status: Not checked")
-        self.status_label.setStyleSheet("font-size: 12px; color: #555;")
         self.status_label.setAlignment(Qt.AlignLeft | Qt.AlignTop)
         self.status_label.setWordWrap(True)
         layout.addWidget(self.status_label)
+        self._status_tone = "muted"
+        self._apply_status_style()
+        theme.on_mode_change(self, self._apply_status_style)
 
         self.setLayout(layout)
 
@@ -109,15 +112,21 @@ class AppInfoPage(QWidget):
         except Exception as e:
             print(f"Error opening releases page: {e}")
 
-    def _set_status(self, html: str, color: str, open_links: bool = False):
+    def _set_status(self, html: str, tone: str, open_links: bool = False):
+        """Show a status line. tone is "ok", "warn", "ahead", "error" or "muted"."""
         self.status_label.setText(html)
-        self.status_label.setStyleSheet(f"font-size: 12px; color: {color};")
+        self._status_tone = tone
+        self._apply_status_style()
         self.status_label.setOpenExternalLinks(open_links)
+
+    def _apply_status_style(self):
+        color = theme.tone(self._status_tone)
+        self.status_label.setStyleSheet(f"font-size: 12px; color: {color};")
 
     def _on_check_updates(self):
         if self._worker and self._worker.isRunning():
             return
-        self._set_status("Checking for updates...", "#555")
+        self._set_status("Checking for updates...", "muted")
         # disable view releases while checking
         try:
             self.btn_view_releases.setEnabled(False)
@@ -134,33 +143,33 @@ class AppInfoPage(QWidget):
             # Needs update: orange
             self._set_status(
                 f"Update available: {latest_version} — <a href='{url}'>Get it on GitHub</a>",
-                "#ff8c00",
+                "warn",
                 True,
             )
         elif status == "current":
             # Current: green
             self._set_status(
                 f"You are up to date. (Current: {self._app_version}, Latest: {latest_version})",
-                "#2e7d32",
+                "ok",
                 False,
             )
         elif status == "ahead":
             # Ahead (development build): yellow
             self._set_status(
                 f"Ahead of latest release (Current: {self._app_version}, Latest: {latest_version}).",
-                "#c9a700",
+                "ahead",
                 False,
             )
         else:
             # Unknown state
             self._set_status(
                 f"Could not determine update status. Latest reported: {latest_version}",
-                "#555",
+                "muted",
                 False,
             )
 
     def _on_update_error(self, message: str):
-        self._set_status(f"Update check failed: {message}", "#d24646", False)
+        self._set_status(f"Update check failed: {message}", "error", False)
 
 
 class _UpdateCheckWorker(QThread):

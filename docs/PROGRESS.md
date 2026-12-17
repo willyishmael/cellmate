@@ -26,14 +26,15 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Overtime: clear the Keterangan at each new ID, and add a test
 
 ## PR 3: Shared page and compact file slots
-- [ ] Add a compact file slot widget (label, filename, tick, clear, drop or browse)
-- [ ] Add a shared base page with the common page code
-- [ ] Move the Attendance, Overtime and OPTDRV pages onto the base page and file slots
+- [x] Add a compact file slot widget (label, filename, tick, clear, drop or browse)
+- [x] Add a shared base page with the common page code
+- [x] Move the Attendance, Overtime and OPTDRV pages onto the base page and file slots, and delete the old drop area
 
 ## PR 4: Log panel
 - [ ] Replace `print()` in the processors with `logging`
 - [ ] Add a log file in the app data folder
 - [ ] Add a log panel to the bottom of the base page
+- [ ] Log rows and date headers outside the period as warnings
 
 ## PR 5: HRIS export templates
 - [ ] Add HRIS template types and settings for attendance and overtime, seeded with today's hardcoded layout

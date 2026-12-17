@@ -1,0 +1,298 @@
+from typing import Callable
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QFormLayout, QHBoxLayout, QInputDialog, QLabel, QMessageBox,
+    QPushButton, QSizePolicy, QSpacerItem, QVBoxLayout, QWidget,
+)
+
+from model.template_model import Template
+from ui.widget.company_code_checkbox import CompanyCodeCheckbox
+from ui.widget.file_slot import FileSlot
+from ui.widget.form_field_group import FormFieldGroup
+from ui.widget.loading_dialog import LoadingDialog
+from ui.widget.multi_text_field_group import MultiTextFieldGroup
+from ui.widget.period_date_widget import PeriodDateWidget
+from ui.widget.template_bar import TemplateBar
+from ui.widget.worker import Worker
+from view_model.template_view_model import TemplateViewModel
+
+
+class BasePage(QWidget):
+    """The layout and behaviour shared by the Attendance, Overtime and OPTDRV Overtime pages.
+
+    Left: a file slot for the manual report and one for the HRIS export, then the
+    Extract and Compare buttons. Right: the template bar, the dates, company codes
+    and the settings fields.
+
+    A page sets the class attributes below and implements extract_job() and
+    compare_job(). Pages with extra fields override the add_*/extra_* hooks.
+    """
+
+    template_type: str = ""
+    manual_label: str = ""  # e.g. "Attendance"
+    hris_label: str = ""    # e.g. "HRIS Attendance"
+    field_configs: dict[str, str] = {}  # number fields: label -> placeholder
+    text_configs: dict[str, str] = {}   # comma-separated text fields: label -> placeholder
+
+    def __init__(self, template_vm: TemplateViewModel):
+        super().__init__()
+        self.template_vm = template_vm
+        self.current_template_index: int | None = None
+        self.templates: list[Template] = []
+
+        main_layout = QHBoxLayout()
+        main_layout.addLayout(self._build_left_panel(), 2)
+        main_layout.addLayout(self._build_right_panel(), 3)
+        self.setLayout(main_layout)
+
+        self.template_vm.templates_changed.connect(self.load_templates_to_dropdown)
+        self.load_templates_to_dropdown()
+
+    # --- what each page provides ------------------------------------------------------
+
+    def extract_job(self) -> Callable:
+        """The view model function that runs Extract: f(settings, start, end, manual_file)."""
+        raise NotImplementedError
+
+    def compare_job(self) -> Callable:
+        """The view model function that runs Compare: f(settings, start, end, manual_file, hris_file)."""
+        raise NotImplementedError
+
+    def add_fields_before_dates(self, form: QFormLayout) -> None:
+        """Add rows above the start and end dates."""
+
+    def add_extra_fields(self, form: QFormLayout) -> None:
+        """Add rows after the settings fields."""
+
+    def extra_settings(self) -> dict:
+        """Settings from the extra fields, added to the template settings."""
+        return {}
+
+    def load_extra_settings(self, settings: dict) -> None:
+        """Fill the extra fields from a template's settings."""
+
+    def clear_extra_fields(self) -> None:
+        """Reset the extra fields."""
+
+    # --- layout -----------------------------------------------------------------------
+
+    def _build_left_panel(self) -> QVBoxLayout:
+        left_panel = QVBoxLayout()
+        self.manual_slot = FileSlot(self.manual_label)
+        self.hris_slot = FileSlot(self.hris_label, note="Compare only")
+        FileSlot.align_labels([self.manual_slot, self.hris_slot])
+        left_panel.addWidget(self.manual_slot)
+        left_panel.addWidget(self.hris_slot)
+        left_panel.addStretch(1)
+
+        btn_extract = QPushButton("📊 Extract Data")
+        btn_compare = QPushButton("🔍 Compare Data")
+        btn_extract.setFixedHeight(40)
+        btn_compare.setFixedHeight(40)
+        btn_extract.clicked.connect(self.on_extract)
+        btn_compare.clicked.connect(self.on_compare)
+        left_panel.addWidget(btn_extract)
+        left_panel.addWidget(btn_compare)
+        return left_panel
+
+    def _build_right_panel(self) -> QVBoxLayout:
+        right_panel = QVBoxLayout()
+        self.setting_label = QLabel("⚙ Settings")
+        self.setting_label.setStyleSheet("font-weight: bold; font-size: 14px;")
+        right_panel.addWidget(self.setting_label)
+
+        self.template_bar = TemplateBar(self.on_template_selected)
+        self.template_bar.btn_save.clicked.connect(self.on_save_template)
+        self.template_bar.btn_new.clicked.connect(self.on_new_template)
+        template_bar_widget = QWidget()
+        template_bar_widget.setLayout(self.template_bar)
+        right_panel.addWidget(template_bar_widget)
+
+        form_layout = QFormLayout()
+        form_layout.setLabelAlignment(Qt.AlignRight)
+        form_layout.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        form_layout.setFormAlignment(Qt.AlignTop)
+        form_layout.setHorizontalSpacing(15)
+        form_layout.setVerticalSpacing(15)
+
+        self.add_fields_before_dates(form_layout)
+        self.period_date_widget = PeriodDateWidget()
+        form_layout.addRow(self.period_date_widget)
+
+        self.company_codes_layout = CompanyCodeCheckbox()
+        form_layout.addRow("Company Codes:", self.company_codes_layout)
+
+        self.form_field_group = FormFieldGroup(self.field_configs, form_layout)
+        self.multi_text_field_group = MultiTextFieldGroup(self.text_configs, form_layout)
+        self.add_extra_fields(form_layout)
+
+        right_panel.addLayout(form_layout)
+        right_panel.addItem(QSpacerItem(20, 200, QSizePolicy.Minimum, QSizePolicy.Expanding))
+        return right_panel
+
+    # --- templates --------------------------------------------------------------------
+
+    def load_templates_to_dropdown(self):
+        dropdown = self.template_bar.template_dropdown
+        dropdown.blockSignals(True)
+        dropdown.clear()
+        dropdown.addItem("Select Template")
+        self.templates = self.template_vm.get_templates(template_type=self.template_type)
+        for t in self.templates:
+            dropdown.addItem(t.name)
+        dropdown.blockSignals(False)
+
+    def on_template_selected(self, index):
+        if index <= 0:
+            self.current_template_index = None
+            self._clear_fields()
+            return
+        self.current_template_index = index - 1
+        self._load_settings_to_fields(self.templates[self.current_template_index])
+
+    def _clear_fields(self):
+        self.company_codes_layout.clear_checked()
+        self.form_field_group.clear_fields()
+        self.multi_text_field_group.clear_fields()
+        self.clear_extra_fields()
+
+    def _load_settings_to_fields(self, template: Template):
+        settings = template.settings
+        self.company_codes_layout.load_settings(settings)
+        self.form_field_group.load_settings(settings)
+        self.multi_text_field_group.load_settings(settings)
+        self.load_extra_settings(settings)
+
+    def on_save_template(self):
+        """Overwrite the selected template with the current form values."""
+        dropdown = self.template_bar.template_dropdown
+        index = dropdown.currentIndex()
+        if index <= 0 or self.current_template_index is None:
+            return
+
+        name = dropdown.currentText()
+        confirm = QMessageBox.question(
+            self,
+            "Confirm Overwrite",
+            f"Are you sure you want to overwrite the template '{name}'?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if confirm != QMessageBox.Yes:
+            return
+
+        settings = self.collect_settings_from_fields()
+        if settings == {}:
+            # The form check failed and already showed why; never save empty settings
+            return
+
+        self.template_vm.update_template(
+            identifier={"name": name, "template_type": self.template_type},
+            name=name,
+            template_type=self.template_type,
+            settings=settings,
+        )
+        self.load_templates_to_dropdown()
+        dropdown.setCurrentIndex(index)
+
+    def on_new_template(self):
+        name, ok = QInputDialog.getText(self, "New Template", "Enter template name:")
+        name = name.strip()
+        if not ok or not name:
+            return
+
+        settings = self.collect_settings_from_fields()
+        if settings == {}:
+            return
+
+        self.template_vm.add_template(name, self.template_type, settings)
+        self.load_templates_to_dropdown()
+
+        dropdown = self.template_bar.template_dropdown
+        for i in range(dropdown.count()):
+            if dropdown.itemText(i) == name:
+                dropdown.setCurrentIndex(i)
+                break
+
+    def collect_settings_from_fields(self) -> dict:
+        """The form values as template settings, or {} after showing a warning."""
+        for check in (
+            self.company_codes_layout.has_checked_codes,
+            self.form_field_group.validate_fields,
+            self.multi_text_field_group.validate_fields,
+        ):
+            ok, message = check()
+            if not ok:
+                QMessageBox.warning(self, "Warning", message)
+                return {}
+
+        settings = {}
+        settings.update(self.company_codes_layout.get_company_codes())
+        settings.update(self.form_field_group.get_field_values())
+        settings.update(self.multi_text_field_group.get_field_values())
+        settings.update(self.extra_settings())
+
+        template = self.templates[self.current_template_index] if self.current_template_index is not None else None
+        settings["template_name"] = template.name if template else ""
+        return settings
+
+    # --- Extract and Compare ----------------------------------------------------------
+
+    def _period(self) -> tuple[str, str]:
+        start = self.period_date_widget.start_date_picker.date().toString("yyyy-MM-dd")
+        end = self.period_date_widget.end_date_picker.date().toString("yyyy-MM-dd")
+        return start, end
+
+    def _check_slots(self, slots: list[FileSlot]) -> bool:
+        for slot in slots:
+            ok, message = slot.validate_file()
+            if not ok:
+                QMessageBox.warning(self, "Warning", message)
+                return False
+        return True
+
+    def on_extract(self):
+        settings = self.collect_settings_from_fields()
+        if settings == {}:
+            return
+        if not self._check_slots([self.manual_slot]):
+            return
+        start, end = self._period()
+        self._run(
+            "Extracting data...", "extraction",
+            self.extract_job(), settings, start, end, self.manual_slot.file_path,
+        )
+
+    def on_compare(self):
+        settings = self.collect_settings_from_fields()
+        if settings == {}:
+            return
+        if not self._check_slots([self.manual_slot, self.hris_slot]):
+            return
+        start, end = self._period()
+        self._run(
+            "Comparing data...", "comparison",
+            self.compare_job(), settings, start, end,
+            self.manual_slot.file_path, self.hris_slot.file_path,
+        )
+
+    def _run(self, message: str, action: str, job: Callable, *args) -> None:
+        """Run a job on a background thread with a loading dialog, then report the result."""
+        self.loading_dialog = LoadingDialog(message, self)
+        self.worker = Worker(job, *args)
+        self.worker.finished.connect(lambda result: self._on_finished(action, result))
+        self.worker.error.connect(lambda error: self._on_error(action, error))
+        self.worker.start()
+        self.loading_dialog.show()
+
+    def _on_finished(self, action: str, result) -> None:
+        self.loading_dialog.close()
+        if result.success:
+            QMessageBox.information(self, "Success", f"Data {action} completed successfully.")
+        else:
+            QMessageBox.warning(self, "Warning", f"Data {action} failed:\n\n{result.message}")
+
+    def _on_error(self, action: str, error_msg: str) -> None:
+        self.loading_dialog.close()
+        QMessageBox.critical(self, "Error", f"An error occurred during {action}: {error_msg}")

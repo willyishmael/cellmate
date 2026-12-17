@@ -62,6 +62,23 @@ Checks a department's manual reports against the HRIS overtime export. The exist
 ## 7. Shared page
 - Move the code duplicated across the three track pages into one shared base page.
 - **Compact file slots:** replace the large stacked drop boxes with one slim row per required file: label, filename (or "Drop or browse"), a tick when loaded, and a clear button. Each row accepts a drop or a click to browse, so a procedure needing 4 files stays tidy.
+- Slots per page (a note shows under the slot label). There are two HRIS exports: HRIS Attendance (Kehadiran) and HRIS Overtime (Rekap Lembur).
+  - Attendance: Attendance, HRIS Attendance (note "Compare only").
+  - Overtime: Overtime, HRIS Overtime (note "Compare only").
+  - OPTDRV Overtime: OPTDRV Overtime, HRIS Overtime (note "Compare only").
+  - Department check (PR 6): Attendance, Overtime and OPTDRV Overtime (both noted "optional"), HRIS Overtime.
+- **Save template bug:** Save stores empty settings when the form check fails, wiping the template. Stop instead, like New Template does.
+- Keep the Period dropdown in the shared date widget (on every page; not connected to the dates yet). Remove the OPTDRV Overtime page's duplicate copy.
+- Delete the old drop area widget once no page uses it.
+- **Dark mode:** file slots and the App Info update status use colours that suit light and dark mode, and switch when macOS does.
+
+## 8. Rows outside the period
+- Why: a date typed with the wrong month or year in the manual report is skipped without a word today.
+- Overtime report: list every row whose date is outside the selected period (sheet, row, employee, date).
+- Attendance and OPTDRV Overtime reports: list date header cells that aren't a date, or don't follow on from the previous date (e.g. a wrong year in the middle of the period).
+- Warn only; the run still goes ahead.
+- Shown as warnings in the log panel (section 4), and so also in the log file.
+- Done in PR 4, after the log panel exists.
 
 ## Housekeeping
 - Update the build commands in README.md and `.github/copilot-instructions.md` to match BUILD_INSTRUCTIONS.md.
