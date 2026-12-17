@@ -50,6 +50,7 @@ Checks a department's manual reports against the HRIS overtime export. The exist
 
 ## 4. Log panel
 - A log panel at the bottom of every page showing processing logs and errors, also written to a log file.
+- The settings form scrolls, so the pages still fit a small screen with the log panel (issue #5, moved here from Housekeeping).
 
 ## 5. HR workflow
 - **Save location setting (App Info tab):** next to the manual report (default), ask each time, or a fixed folder.
@@ -82,7 +83,6 @@ Checks a department's manual reports against the HRIS overtime export. The exist
 
 ## Housekeeping
 - Update the build commands in README.md and `.github/copilot-instructions.md` to match BUILD_INSTRUCTIONS.md.
-- Confirm #5 (scrollable right panel) on a small screen.
 
 ## Dropped
 - #6 sort exported data.

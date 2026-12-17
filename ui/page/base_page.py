@@ -2,8 +2,8 @@ from typing import Callable
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QFormLayout, QHBoxLayout, QInputDialog, QLabel, QMessageBox,
-    QPushButton, QSizePolicy, QSpacerItem, QVBoxLayout, QWidget,
+    QFormLayout, QFrame, QHBoxLayout, QInputDialog, QLabel, QMessageBox,
+    QPushButton, QScrollArea, QSplitter, QVBoxLayout, QWidget,
 )
 
 from model.template_model import Template
@@ -11,6 +11,7 @@ from ui.widget.company_code_checkbox import CompanyCodeCheckbox
 from ui.widget.file_slot import FileSlot
 from ui.widget.form_field_group import FormFieldGroup
 from ui.widget.loading_dialog import LoadingDialog
+from ui.widget.log_panel import LogPanel
 from ui.widget.multi_text_field_group import MultiTextFieldGroup
 from ui.widget.period_date_widget import PeriodDateWidget
 from ui.widget.template_bar import TemplateBar
@@ -23,7 +24,7 @@ class BasePage(QWidget):
 
     Left: a file slot for the manual report and one for the HRIS export, then the
     Extract and Compare buttons. Right: the template bar, the dates, company codes
-    and the settings fields.
+    and the settings fields. Bottom: the log panel for this page's runs.
 
     A page sets the class attributes below and implements extract_job() and
     compare_job(). Pages with extra fields override the add_*/extra_* hooks.
@@ -41,9 +42,25 @@ class BasePage(QWidget):
         self.current_template_index: int | None = None
         self.templates: list[Template] = []
 
-        main_layout = QHBoxLayout()
-        main_layout.addLayout(self._build_left_panel(), 2)
-        main_layout.addLayout(self._build_right_panel(), 3)
+        top_layout = QHBoxLayout()
+        top_layout.setContentsMargins(0, 0, 0, 0)
+        top_layout.addLayout(self._build_left_panel(), 2)
+        top_layout.addLayout(self._build_right_panel(), 3)
+        top = QWidget()
+        top.setLayout(top_layout)
+
+        # Drag the line between the form and the log to resize them
+        self.log_panel = LogPanel()
+        splitter = QSplitter(Qt.Vertical)
+        splitter.addWidget(top)
+        splitter.addWidget(self.log_panel)
+        splitter.setChildrenCollapsible(False)
+        splitter.setStretchFactor(0, 1)
+        splitter.setStretchFactor(1, 0)
+        splitter.setSizes([10_000, 140])
+
+        main_layout = QVBoxLayout()
+        main_layout.addWidget(splitter)
         self.setLayout(main_layout)
 
         self.template_vm.templates_changed.connect(self.load_templates_to_dropdown)
@@ -127,8 +144,22 @@ class BasePage(QWidget):
         self.multi_text_field_group = MultiTextFieldGroup(self.text_configs, form_layout)
         self.add_extra_fields(form_layout)
 
-        right_panel.addLayout(form_layout)
-        right_panel.addItem(QSpacerItem(20, 200, QSizePolicy.Minimum, QSizePolicy.Expanding))
+        # The form scrolls when the window is short, so the app fits small screens
+        form_widget = QWidget()
+        form_box = QVBoxLayout(form_widget)
+        form_box.setContentsMargins(0, 0, 8, 0)  # room for the scroll bar
+        form_box.addLayout(form_layout)
+        form_box.addStretch(1)
+
+        scroll = QScrollArea()
+        scroll.setWidget(form_widget)
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        # Same background as the page, not a separate box
+        scroll.viewport().setAutoFillBackground(False)
+        form_widget.setAutoFillBackground(False)
+        right_panel.addWidget(scroll, 1)
         return right_panel
 
     # --- templates --------------------------------------------------------------------
@@ -281,6 +312,7 @@ class BasePage(QWidget):
         """Run a job on a background thread with a loading dialog, then report the result."""
         self.loading_dialog = LoadingDialog(message, self)
         self.worker = Worker(job, *args)
+        self.log_panel.start_run(self.worker, action.capitalize())
         self.worker.finished.connect(lambda result: self._on_finished(action, result))
         self.worker.error.connect(lambda error: self._on_error(action, error))
         self.worker.start()
