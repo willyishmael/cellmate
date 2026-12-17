@@ -1,7 +1,11 @@
 import os
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QFileDialog, QFrame, QHBoxLayout, QLabel, QSizePolicy, QToolButton
+from PySide6.QtWidgets import (
+    QFileDialog, QFrame, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
+)
+
+from ui.widget import theme
 
 EXCEL_EXTENSIONS = (".xlsx", ".xls")
 
@@ -30,10 +34,10 @@ class _ElidedLabel(QLabel):
 class FileSlot(QFrame):
     """One slim row for one required file: label, filename, a tick when loaded, and a clear button.
 
-    An optional note shows in small grey text at the right end, e.g. "Compare only".
+    An optional note shows in small grey text under the label, e.g. "Compare only".
 
     Drop an Excel file on the row, or click it to browse. Pages read `file_path`
-    and call `validate_file()`, the same as with the old DropArea.
+    and call `validate_file()`.
     """
 
     file_changed = Signal(object)  # the new path, or None when cleared
@@ -51,15 +55,20 @@ class FileSlot(QFrame):
 
         self.title = QLabel(label)
         self.title.setStyleSheet("font-weight: bold;")
+        self.note = QLabel(note)
+        self.note.setVisible(bool(note))
+
+        # Label with the note under it
+        self.title_box = QWidget()
+        title_layout = QVBoxLayout(self.title_box)
+        title_layout.setContentsMargins(0, 0, 0, 0)
+        title_layout.setSpacing(0)
+        title_layout.addWidget(self.title)
+        title_layout.addWidget(self.note)
 
         self.name = _ElidedLabel()
 
-        self.note = QLabel(note)
-        self.note.setStyleSheet("color: palette(mid); font-size: 11px;")
-        self.note.setVisible(bool(note))
-
         self.tick = QLabel("✔")
-        self.tick.setStyleSheet("color: #2e9d4f; font-weight: bold;")
 
         self.clear_button = QToolButton()
         self.clear_button.setText("✕")
@@ -71,14 +80,14 @@ class FileSlot(QFrame):
         layout = QHBoxLayout(self)
         layout.setContentsMargins(10, 4, 6, 4)
         layout.setSpacing(8)
-        layout.addWidget(self.title)
+        layout.addWidget(self.title_box)
         layout.addWidget(self.name, 1)
-        layout.addWidget(self.note)
         layout.addWidget(self.tick)
         layout.addWidget(self.clear_button)
 
         self._set_highlight(False)
         self._refresh()
+        theme.on_mode_change(self, self._apply_style)
 
     # --- public API ---------------------------------------------------------------
 
@@ -101,9 +110,9 @@ class FileSlot(QFrame):
     @staticmethod
     def align_labels(slots: list["FileSlot"]) -> None:
         """Give the slots' labels one width, so their filenames line up."""
-        width = max(s.title.sizeHint().width() for s in slots)
+        width = max(s.title_box.sizeHint().width() for s in slots)
         for s in slots:
-            s.title.setFixedWidth(width)
+            s.title_box.setFixedWidth(width)
 
     # --- drop and browse ------------------------------------------------------------
 
@@ -145,19 +154,30 @@ class FileSlot(QFrame):
         self.clear_button.setVisible(loaded)
         if loaded:
             self.name.set_full_text(os.path.basename(self.file_path))
-            self.name.setStyleSheet("")
             self.setToolTip(self.file_path)
         else:
             self.name.set_full_text("Drop or browse")
-            self.name.setStyleSheet("color: palette(mid); font-style: italic;")
             self.setToolTip(f"Drop the {self.label} Excel file here, or click to browse")
         self._set_highlight(False)
 
     def _set_highlight(self, on: bool) -> None:
-        border = "palette(highlight)" if on else "palette(mid)"
-        style = "dashed" if not self.file_path and not on else "solid"
+        self._highlight = on
+        self._apply_style()
+
+    def _apply_style(self) -> None:
+        """Set the colours for the current light or dark mode."""
+        muted = theme.muted()
+        border = "palette(highlight)" if self._highlight else muted
+        style = "dashed" if not self.file_path and not self._highlight else "solid"
         self.setStyleSheet(
             f"#FileSlot {{ border: 1px {style} {border}; border-radius: 6px; }}"
+        )
+        self.note.setStyleSheet(f"color: {muted}; font-size: 11px;")
+        self.name.setStyleSheet(f"color: {theme.text()};" if self.file_path else f"color: {muted}; font-style: italic;")
+        self.tick.setStyleSheet(f"color: {theme.tone('ok')}; font-weight: bold;")
+        self.clear_button.setStyleSheet(
+            f"QToolButton {{ border: none; color: {muted}; padding: 2px 4px; }}"
+            f"QToolButton:hover {{ color: {theme.text()}; }}"
         )
 
     @staticmethod

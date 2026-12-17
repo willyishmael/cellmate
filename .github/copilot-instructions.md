@@ -92,7 +92,7 @@ Pages compose reusable widgets from [ui/widget/](ui/widget/):
 - **PeriodDateWidget**: Period dropdown + Start/End date pickers
 - **CompanyCodeCheckbox**: PM/PTM/TMP checkboxes
 - **FormFieldGroup**: Dynamic form fields from config dict
-- **DropArea**: Drag-and-drop file input
+- **FileSlot**: One file row (drop or browse an Excel file)
 
 See [ui/page/attendance_page.py](ui/page/attendance_page.py) for composition pattern.
 
