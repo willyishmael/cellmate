@@ -48,11 +48,20 @@ def test_compare_msc_planted_differences(workdir):
     # Employee missing from HRIS: HRIS shows 0
     assert values("KARYAWAN 16", "2026-11-28") == (8, 0, 8)
 
-    # Manual "3" without a multiplier is dropped, so the HRIS value is not listed
-    assert find(outputs, "KARYAWAN 12", "2026-12-05") == []
+    # HRIS overtime with no readable manual row: listed with Manual empty, Difference 0 - HRIS.
+    # KARYAWAN 12 wrote "3" without a multiplier; KARYAWAN 17 has no row that day.
+    assert values("KARYAWAN 12", "2026-12-05") == (None, 6, -6)
+    assert values("KARYAWAN 17", "2026-12-09") == (None, 6, -6)
+    [row] = find(outputs, "KARYAWAN 17", "2026-12-09")
+    assert (row["Status"], row["Overtime"], row["Time In"], row["Time Out"]) == (None, None, None, None)
 
-    # HRIS only, no manual entry: not listed (the compare is one way)
-    assert find(outputs, "KARYAWAN 17", "2026-12-09") == []
+    # Placed next to the same employee: KARYAWAN 12 (no other rows) where their block is,
+    # KARYAWAN 17 after their own row
+    [ptm] = [rows for name, rows in outputs.items() if " PTM " in name]
+    order = [(r[5], r[3]) for r in ptm[1:]]
+    i = order.index(("KARYAWAN 12", "2026-12-05"))
+    assert order[i - 1][0] == "KARYAWAN 10" and order[i + 1][0] == "KARYAWAN 13"
+    assert order[order.index(("KARYAWAN 17", "2026-12-09")) - 1] == ("KARYAWAN 17", "2026-12-08")
 
     # Other departments' employees are left out
     assert find(outputs, "KARYAWAN LAIN 01") == []

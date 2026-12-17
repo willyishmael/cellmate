@@ -104,15 +104,31 @@ class OvertimeOptdrvComparator(BaseProcessor):
                 
                 if not date:
                     continue
-                if overtime in (None, "", " "):
-                    continue
-                
+
                 time_in = "07:00"
                 time_out = "19:00"
                 status = "Hadir (H)"
-                
+
                 formatted_date = format_date(date, date_start_str)
                 key = f"{formatted_date}_{employee_id}"
+
+                # Blank day: keep a placeholder, written out only if HRIS has overtime
+                if overtime in (None, "", " "):
+                    if key not in self.overtime_index:
+                        self.overtime_index[key] = {
+                            "manual_blank": True,
+                            "hris_overtime": 0,
+                            "date": formatted_date,
+                            "employee_id": employee_id,
+                            "employee_name": employee_name,
+                            "status": status,
+                            "overtime": None,
+                            "time_in": time_in,
+                            "time_out": time_out,
+                            "notes": "",
+                            "company_code": company_code
+                        }
+                    continue
                 record = {
                     "hris_overtime": 0,
                     "date": formatted_date,
@@ -126,8 +142,9 @@ class OvertimeOptdrvComparator(BaseProcessor):
                     "company_code": company_code
                 }
             
-                if key in self.overtime_index:
-                    self.overtime_index[key]["overtime"] += float(overtime)
+                existing = self.overtime_index.get(key)
+                if existing and not existing.get("manual_blank"):
+                    existing["overtime"] += float(overtime)
                 else:
                     self.overtime_index[key] = record
                 
@@ -189,6 +206,24 @@ class OvertimeOptdrvComparator(BaseProcessor):
     def _print_overtime_index(self, overtime_index: dict[str, dict], targets: dict[str, Workbook]):
         for key, record in overtime_index.items():
             target_ws = targets[record["company_code"]].active
+            if record.get("manual_blank"):
+                # Blank in the manual report: listed only when HRIS has overtime
+                if record["hris_overtime"] == 0:
+                    continue
+                target_ws.append([
+                    None,
+                    record["hris_overtime"],
+                    0 - record["hris_overtime"],
+                    record["date"],
+                    record["employee_id"],
+                    record["employee_name"],
+                    record["status"],
+                    None,
+                    record["time_in"],
+                    record["time_out"],
+                    record["notes"]
+                ])
+                continue
             target_ws.append([
                 record["overtime"],
                 record["hris_overtime"],

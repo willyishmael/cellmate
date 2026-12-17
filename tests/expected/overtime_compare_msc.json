@@ -11,9 +11,11 @@
   [8, 0, 8, "2026-12-03", "OBI-90080825", "KARYAWAN 08", "Hadir (H)", 8, "07:00", "18:00", "TARIK KABEL"],
   [6, 6, 0, "2026-12-02", "OBI-90090626", "KARYAWAN 09", "Hadir (H)", 6, "07:00", "18:00", "TARIK KABEL"],
   [4, 6, -2, "2026-12-04", "OBI-9100223", "KARYAWAN 10", "Hadir (H)", 4, "07:00", "18:00", "BONGKAR SCAFFOLDING"],
+  [null, 6, -6, "2026-12-05", "OBI-91120325", "KARYAWAN 12", null, null, null, null, null],
   [4, 4, 0, "2026-12-06", "OBI-91130625", "KARYAWAN 13", "Hadir (H)", 4, "07:00", "18:00", "COR LANTAI"],
   [8, 0, 8, "2026-11-28", "OBI-91160125", "KARYAWAN 16", "Hadir (H)", 8, "07:00", "18:00", "LAS PAGAR"],
-  [4, 4, 0, "2026-12-08", "OBI-91170625", "KARYAWAN 17", "Hadir shift malam (HM)", 4, "19:00", "06:00", "PLESTER DINDING"]
+  [4, 4, 0, "2026-12-08", "OBI-91170625", "KARYAWAN 17", "Hadir shift malam (HM)", 4, "19:00", "06:00", "PLESTER DINDING"],
+  [null, 6, -6, "2026-12-09", "OBI-91170625", "KARYAWAN 17", null, null, null, null, null]
  ],
 "2026-11-26 to 2026-12-25 MSC TMP Overtime Comparison .xlsx": [
   ["Manual", "HRIS", "Difference", "Tanggal", "Employee ID", "Nama Karyawan", "Status", "Overtime", "Time In", "Time Out", "Keterangan"],

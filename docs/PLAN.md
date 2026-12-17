@@ -32,9 +32,10 @@ Approved by William on 2026-11-30. Steps are tracked in [PROGRESS.md](PROGRESS.m
     - HRIS: the HRIS value.
     - Difference: attendance FALSE, as for other days that don't match. Overtime and OPTDRV: 0 − HRIS (HRIS 6 gives -6). Never empty.
     - Tanggal, Employee ID, Nama Karyawan: from the manual report.
-    - Status, Overtime, Time In, Time Out, Keterangan: empty.
-  - Rows the compares output today stay exactly the same.
-  - Examples from the test files: KARYAWAN 03 on 11/12 (attendance, HRIS "Cuti (C)"), KARYAWAN 17 on 09/12 (overtime, HRIS 6), OPERATOR 04 on 05/12 (OPTDRV, HRIS 7.5).
+    - Status, Overtime, Time In, Time Out, Keterangan: empty. Except OPTDRV, which keeps its fixed Status "Hadir (H)", Time In 07:00 and Time Out 19:00.
+    - Position: next to the same employee's rows, in date order. Overtime: after the employee's existing rows, or where the employee's block is in the report if they have none.
+  - Rows the compares output today stay exactly the same, in the same order.
+  - Examples from the test files: KARYAWAN 03 on 11/12 (attendance, HRIS "Cuti (C)"), KARYAWAN 12 on 05/12 and KARYAWAN 17 on 09/12 (overtime, HRIS 6), DRIVER 04 on 05/12 (OPTDRV, HRIS 7.5).
 
 ## 3. Department overtime check (new procedure)
 Checks a department's manual reports against the HRIS overtime export. The existing one-way compares stay as they are.
