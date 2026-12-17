@@ -1,3 +1,4 @@
+import logging
 from typing import Optional
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
@@ -6,6 +7,8 @@ from model.data_class.settings import AttendanceSettings
 from model.helper.date_utils import format_date
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
+
+logger = logging.getLogger(__name__)
 
 class AttendanceComparator(BaseProcessor):
     """
@@ -28,7 +31,7 @@ class AttendanceComparator(BaseProcessor):
         hris_file: str
     ) -> None:
         """Run the comparison process with given settings and files."""
-        print("Starting comparison process...")
+        logger.info("Starting comparison process...")
         
         # Clear previous comparison data
         self.attendance_index.clear()
@@ -41,7 +44,7 @@ class AttendanceComparator(BaseProcessor):
         source_ws = self.get_source_sheets(source_wb, attendance_settings.sheet_names)
         hris_ws = self.get_hris_source_sheets(hris_wb)
         
-        print("Preparing target workbooks...")
+        logger.info("Preparing target workbooks...")
         
         # Prepare target workbooks for each selected company code
         targets = {
@@ -50,7 +53,7 @@ class AttendanceComparator(BaseProcessor):
             if checked
         }
 
-        print(f"Target workbooks prepared. Company codes: {list(targets.keys())}")
+        logger.info("Target workbooks prepared. Company codes: %s", list(targets.keys()))
         # Process attendance and HRIS sheets
         for ws in source_ws:
             self._process_attendance_sheet(ws, attendance_settings, targets, date_start_str, date_end_str)
@@ -77,7 +80,7 @@ class AttendanceComparator(BaseProcessor):
         date_start_str: str, 
         date_end_str: str
     ) -> None:
-        print(f"Processing attendance sheet: {ws.title}")
+        logger.info("Processing attendance sheet: %s", ws.title)
         
         # Find last non-empty cell in row_counter_col, from bottom up
         last_data_row = settings.data_start_row
@@ -97,12 +100,15 @@ class AttendanceComparator(BaseProcessor):
             except Exception:
                 continue
             
+        # Warn about date row cells that aren't dates or skip a day (warn only)
+        self.warn_header_dates(ws, settings.date_header_row, settings.company_code_col + 1, date_start_str)
+
         # Find the period's start and end columns; stop if either date is missing
         start_col, end_col = self.find_period_columns(
             ws, "manual report", header_dates, settings.date_header_row, date_start_str, date_end_str
         )
             
-        print(f"Data rows: {settings.data_start_row} to {last_data_row}, Columns: {start_col} to {end_col}")
+        logger.info("Data rows: %s to %s, Columns: %s to %s", settings.data_start_row, last_data_row, start_col, end_col)
         
         # Process each row of data
         for row in range(settings.data_start_row, last_data_row + 1):
@@ -178,7 +184,7 @@ class AttendanceComparator(BaseProcessor):
         date_start_str: str, 
         date_end_str: str
     ) -> None:
-        print(f"Processing HRIS sheet: {ws.title}")
+        logger.info("Processing HRIS sheet: %s", ws.title)
         
         start_row = 2
         id_col = 1

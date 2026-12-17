@@ -1,3 +1,4 @@
+import logging
 from typing import Optional
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
@@ -6,6 +7,8 @@ from model.data_class.settings import OvertimeOptDrvSettings
 from model.helper.date_utils import format_date
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
+
+logger = logging.getLogger(__name__)
 
 
 class OvertimeOptdrvExtractor(BaseProcessor):
@@ -20,13 +23,13 @@ class OvertimeOptdrvExtractor(BaseProcessor):
         date_end_str: str, 
         overtime_file: str  
     ):
-        print(f"OvertimeOptdrvExtractor: Starting extraction for file: {overtime_file}")
+        logger.info("Starting extraction for file: %s", overtime_file)
         overtime_settings = self.apply_overtime_optdrv_settings(settings)
         source_wb = self.load_source_wb(overtime_file)
         output_dir = self.get_output_dir(overtime_file)
         source_ws = self.get_source_sheets(source_wb, overtime_settings.sheet_names)
         
-        print(f"Date Start: {date_start_str}, Date End: {date_end_str}")
+        logger.info("Date Start: %s, Date End: %s", date_start_str, date_end_str)
         
         targets = {
             code: self.formatter.prepare_workbook(code, WorkbookType.EXTRACT)
@@ -56,7 +59,7 @@ class OvertimeOptdrvExtractor(BaseProcessor):
         date_end_str: str
     ) -> None:
         """Process a single source worksheet and populate target workbooks."""
-        print(f"Processing source sheet: {ws.title}")
+        logger.info("Processing source sheet: %s", ws.title)
         
         # Find last non-empty cell in row_counter_col, from bottom up
         last_data_row = settings.data_start_row
@@ -76,6 +79,9 @@ class OvertimeOptdrvExtractor(BaseProcessor):
             except Exception:
                 continue
             
+        # Warn about date row cells that aren't dates or skip a day (warn only)
+        self.warn_header_dates(ws, settings.date_header_row, settings.company_code_col + 1, date_start_str)
+
         # Find the period's start and end columns; stop if either date is missing
         start_col, end_col = self.find_period_columns(
             ws, "manual report", header_dates, settings.date_header_row, date_start_str, date_end_str

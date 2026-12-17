@@ -1,5 +1,6 @@
 from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton
 from PySide6.QtCore import Qt, QThread, Signal
+import logging
 import os
 import webbrowser
 import subprocess
@@ -9,6 +10,8 @@ from model.helper.app_data import user_templates_path
 from model.helper.update_checker import compare_versions, fetch_latest_release, DEFAULT_REPO
 from model.version import get_version
 from ui.widget import theme
+
+logger = logging.getLogger(__name__)
 
 class AppInfoPage(QWidget):
     def __init__(self):
@@ -100,8 +103,8 @@ class AppInfoPage(QWidget):
                 subprocess.Popen(['explorer', path])
             else:  # Linux
                 subprocess.Popen(['xdg-open', path])
-        except Exception as e:
-            print(f"Error opening folder: {e}")
+        except Exception:
+            logger.exception("Error opening folder")
 
     def _open_releases_page(self):
         # Open the repository releases page in the default browser.
@@ -109,8 +112,8 @@ class AppInfoPage(QWidget):
         url = f"https://github.com/{repo}/releases"
         try:
             webbrowser.open(url)
-        except Exception as e:
-            print(f"Error opening releases page: {e}")
+        except Exception:
+            logger.exception("Error opening releases page")
 
     def _set_status(self, html: str, tone: str, open_links: bool = False):
         """Show a status line. tone is "ok", "warn", "ahead", "error" or "muted"."""

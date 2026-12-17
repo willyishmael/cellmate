@@ -1,3 +1,4 @@
+import logging
 from typing import Optional
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
@@ -6,6 +7,8 @@ from model.data_class.settings import OvertimeSettings
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
 from model.helper.date_utils import format_date, try_parse_date
+
+logger = logging.getLogger(__name__)
 
 class OvertimeComparator(BaseProcessor):
     def __init__(self, formatter: Optional[ExportFileFormatter] = None):
@@ -36,7 +39,7 @@ class OvertimeComparator(BaseProcessor):
         source_ws = self.get_source_sheets(source_wb, overtime_settings.sheet_names)
         hris_ws = self.get_hris_source_sheets(hris_wb)
         
-        print(f"Date Start: {date_start_str}, Date End: {date_end_str}")
+        logger.info("Date Start: %s, Date End: %s", date_start_str, date_end_str)
         
         targets = {
             code: self.formatter.prepare_workbook(code, WorkbookType.COMPARE)
@@ -72,7 +75,7 @@ class OvertimeComparator(BaseProcessor):
         # Determine company code by ws title
         ws_title = ws.title
         sheet_company_code = self._company_code_from_sheet_title(ws_title)
-        print(f"Processing sheet: {ws.title} for company code: {sheet_company_code}")
+        logger.info("Processing sheet: %s for company code: %s", ws.title, sheet_company_code)
             
         if not sheet_company_code:
             return
@@ -126,6 +129,8 @@ class OvertimeComparator(BaseProcessor):
                 end_dt = parsed_date
 
             if not (start_dt <= parsed_date <= end_dt):
+                if shift or overtime or overtime_hours:  # a filled-in row, not a blank one
+                    self.warn_row_outside_period(ws, row, f"{employee_id} {employee_name}".strip(), parsed_date, date_start_str, date_end_str)
                 continue
                 
             if not shift or not overtime or not overtime_hours:
@@ -162,7 +167,7 @@ class OvertimeComparator(BaseProcessor):
         date_start_str: str, 
         date_end_str: str
     ) -> None:
-        print(f"Processing HRIS sheet: {ws.title}")
+        logger.info("Processing HRIS sheet: %s", ws.title)
         
         start_row = 2
         start_date_col = 8
@@ -184,7 +189,7 @@ class OvertimeComparator(BaseProcessor):
             ws, "HRIS export", header_dates, 1, date_start_str, date_end_str
         )
             
-        print(f"Data rows: {start_row} to {ws.max_row}, Columns: {start_col} to {end_col}")
+        logger.info("Data rows: %s to %s, Columns: %s to %s", start_row, ws.max_row, start_col, end_col)
         
         for row in range(start_row, ws.max_row + 1):
             employee_id_raw = ws.cell(row=row, column=id_col).value

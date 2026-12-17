@@ -21,7 +21,7 @@ Approved by William on 2026-11-30. Steps are tracked in [PROGRESS.md](PROGRESS.m
   - Why: William checks the manual reports against HRIS every day. Every day where the two differ must be in the output, including a day where only one side has data.
   - Today: a day with manual data and no HRIS data is listed. A day with HRIS data and no manual data is not listed. Fix: list it too.
   - Add a row when all three are true:
-    1. The employee is in the manual report. Employees missing from the manual report are not listed here (PR 6 covers them).
+    1. The employee is in the manual report. Employees missing from the manual report are not listed here (PR 7 covers them).
     2. HRIS has a value for that day.
     3. The manual report has no value for that day:
        - Attendance: the cell is blank. (cek, SKORS and other unknown codes are already listed today, with Manual empty.)
@@ -50,6 +50,7 @@ Checks a department's manual reports against the HRIS overtime export. The exist
 
 ## 4. Log panel
 - A log panel at the bottom of every page showing processing logs and errors, also written to a log file.
+- The settings form scrolls, so the pages still fit a small screen with the log panel (issue #5, moved here from Housekeeping).
 
 ## 5. HR workflow
 - **Save location setting (App Info tab):** next to the manual report (default), ask each time, or a fixed folder.
@@ -66,7 +67,7 @@ Checks a department's manual reports against the HRIS overtime export. The exist
   - Attendance: Attendance, HRIS Attendance (note "Compare only").
   - Overtime: Overtime, HRIS Overtime (note "Compare only").
   - OPTDRV Overtime: OPTDRV Overtime, HRIS Overtime (note "Compare only").
-  - Department check (PR 6): Attendance, Overtime and OPTDRV Overtime (both noted "optional"), HRIS Overtime.
+  - Department check (PR 7): Attendance, Overtime and OPTDRV Overtime (both noted "optional"), HRIS Overtime.
 - **Save template bug:** Save stores empty settings when the form check fails, wiping the template. Stop instead, like New Template does.
 - Keep the Period dropdown in the shared date widget (on every page; not connected to the dates yet). Remove the OPTDRV Overtime page's duplicate copy.
 - Delete the old drop area widget once no page uses it.
@@ -74,15 +75,28 @@ Checks a department's manual reports against the HRIS overtime export. The exist
 
 ## 8. Rows outside the period
 - Why: a date typed with the wrong month or year in the manual report is skipped without a word today.
-- Overtime report: list every row whose date is outside the selected period (sheet, row, employee, date).
+- Overtime report: list every filled-in row (shift or overtime typed) whose date is outside the selected period (sheet, row, employee, date).
 - Attendance and OPTDRV Overtime reports: list date header cells that aren't a date, or don't follow on from the previous date (e.g. a wrong year in the middle of the period).
 - Warn only; the run still goes ahead.
 - Shown as warnings in the log panel (section 4), and so also in the log file.
 - Done in PR 4, after the log panel exists.
 
+## 9. Page layout
+- Why: the settings form takes most of the page, while the file slots sit in a narrow column with empty space under them.
+- Where: the shared base page, so Attendance, Overtime and OPTDRV Overtime change together.
+- When: its own PR right after PR 4, so the HRIS template picker (PR 6) and the department check page (PR 7) are built into the new layout.
+- Changes:
+  - Width: file side and settings side half and half (now 2:3).
+  - Dates: Period, Start Date and End Date on one line.
+  - Number fields (columns and rows): two per line, with short placeholders ("e.g. 5").
+  - Less space between rows.
+- Stays the same:
+  - Field labels, template settings and their saved names (a saved name comes from its field label).
+  - What Extract and Compare do, and the log panel.
+- First step: a mockup screenshot of the new layout for approval, before any page code changes.
+
 ## Housekeeping
 - Update the build commands in README.md and `.github/copilot-instructions.md` to match BUILD_INSTRUCTIONS.md.
-- Confirm #5 (scrollable right panel) on a small screen.
 
 ## Dropped
 - #6 sort exported data.

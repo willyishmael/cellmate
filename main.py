@@ -5,8 +5,10 @@ from PySide6.QtGui import QIcon
 from ui.main_window import MainWindow
 
 from model.helper.app_data import ensure_templates_json, resource_path
+from model.helper.log_setup import setup_logging
 
 if __name__ == "__main__":
+    setup_logging()
     ensure_templates_json()
     app = QApplication(sys.argv)
     # Set application window icon (taskbar/titlebar)

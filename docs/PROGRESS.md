@@ -31,29 +31,33 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Move the Attendance, Overtime and OPTDRV pages onto the base page and file slots, and delete the old drop area
 
 ## PR 4: Log panel
-- [ ] Replace `print()` in the processors with `logging`
-- [ ] Add a log file in the app data folder
-- [ ] Add a log panel to the bottom of the base page
-- [ ] Log rows and date headers outside the period as warnings
+- [x] Replace `print()` in the processors with `logging`
+- [x] Add a log file in the app data folder
+- [x] Add a log panel to the bottom of the base page, and make the settings form scroll
+- [x] Log rows and date headers outside the period as warnings
 
-## PR 5: HRIS export templates
+## PR 5: Page layout
+- [ ] Half-and-half width, dates on one line, and less space between rows (after the mockup is approved)
+- [ ] Two number fields per line, with short placeholders
+
+## PR 6: HRIS export templates
 - [ ] Add HRIS template types and settings for attendance and overtime, seeded with today's hardcoded layout
 - [ ] Read HRIS layouts from the template in the comparators
 - [ ] Add an HRIS template picker on the compare pages
 - [ ] Add tests that the seeded templates match the current results
 
-## PR 6: Department overtime check
+## PR 7: Department overtime check
 - [ ] Add the comparator: filter HRIS by attendance IDs, report both ways, skip ignored IDs
 - [ ] Add the view model and a new page with 4 file slots
 - [ ] Register the tab
 - [ ] Add tests
 
-## PR 7: Overtime check and save location
+## PR 8: Overtime check and save location
 - [ ] Parse the overtime hours multiplier (`4(X2)`, `4(X1)`, `4`)
 - [ ] Flag rows where hours don't match finish minus start, or total doesn't match hours × multiplier
 - [ ] Add the save location setting on the App Info tab and use it when saving
 - [ ] Add tests
 
-## PR 8: Housekeeping
+## PR 9: Housekeeping
 - [ ] Update the build commands in README.md and `.github/copilot-instructions.md`
 - [ ] Confirm #5 (scrollable right panel) on a small screen
