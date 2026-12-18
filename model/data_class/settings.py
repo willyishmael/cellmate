@@ -32,6 +32,14 @@ class OvertimeSettings:
     notes_col: int
     
 @dataclass
+class HrisSettings:
+    """The HRIS export layout, from the "HRIS" template of the compare's type."""
+    employee_id_col: int
+    date_header_row: int
+    data_start_row: int
+    first_date_col: int
+
+@dataclass
 class OvertimeOptDrvSettings:
     """Settings for overtime optdrv processing."""
     employee_id_col: int

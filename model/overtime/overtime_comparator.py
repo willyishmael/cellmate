@@ -3,7 +3,8 @@ from typing import Optional
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 from model.base_processor import BaseProcessor
-from model.data_class.settings import OvertimeSettings
+from model.data_class.settings import HrisSettings, OvertimeSettings
+from model.helper.hris_templates import DEFAULT_HRIS_SETTINGS, HRIS_OVERTIME
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
 from model.helper.date_utils import format_date, try_parse_date
@@ -26,13 +27,16 @@ class OvertimeComparator(BaseProcessor):
         date_start_str: str,
         date_end_str: str,
         overtime_file: str,
-        hris_file: str
+        hris_file: str,
+        hris_settings: Optional[dict] = None,
     ) -> None:
         self.overtime_index = {}
         self.report_employees = {}
         self.hris_only = {}
         
         overtime_settings = self.apply_overtime_settings(settings)
+        # The "HRIS" template's layout; without one (as in the tests), today's layout
+        hris = self.apply_hris_settings(hris_settings or DEFAULT_HRIS_SETTINGS[HRIS_OVERTIME], HRIS_OVERTIME)
         source_wb = self.load_source_wb(overtime_file)
         hris_wb = self.load_hris_wb(hris_file)
         output_dir = self.get_output_dir(overtime_file)
@@ -50,7 +54,7 @@ class OvertimeComparator(BaseProcessor):
         for ws in source_ws:
             self._process_overtime_sheet(ws, overtime_settings, targets, date_start_str, date_end_str)
         for ws in hris_ws:
-            self._process_hris_sheet(ws, date_start_str, date_end_str)
+            self._process_hris_sheet(ws, hris, date_start_str, date_end_str)
         
         self._print_overtime_index(self.overtime_index, targets)
             
@@ -164,20 +168,16 @@ class OvertimeComparator(BaseProcessor):
     def _process_hris_sheet(
         self, 
         ws: Worksheet,
+        hris: HrisSettings,
         date_start_str: str, 
         date_end_str: str
     ) -> None:
         logger.info("Processing HRIS sheet: %s", ws.title)
         
-        start_row = 2
-        start_date_col = 8
-        id_col = 3
-        name_col = 2
-        
         # Extract dates from header row
         header_dates = []
-        for col in range(start_date_col, ws.max_column + 1):
-            cell_value = ws.cell(row=1, column=col).value
+        for col in range(hris.first_date_col, ws.max_column + 1):
+            cell_value = ws.cell(row=hris.date_header_row, column=col).value
             try:
                 date = format_date(cell_value, date_start_str)
                 header_dates.append((col, date))
@@ -186,20 +186,20 @@ class OvertimeComparator(BaseProcessor):
             
         # Find the period's start and end columns; stop if either date is missing
         start_col, end_col = self.find_period_columns(
-            ws, "HRIS export", header_dates, 1, date_start_str, date_end_str
+            ws, "HRIS export", header_dates, hris.date_header_row, date_start_str, date_end_str
         )
             
-        logger.info("Data rows: %s to %s, Columns: %s to %s", start_row, ws.max_row, start_col, end_col)
+        logger.info("Data rows: %s to %s, Columns: %s to %s", hris.data_start_row, ws.max_row, start_col, end_col)
         
-        for row in range(start_row, ws.max_row + 1):
-            employee_id_raw = ws.cell(row=row, column=id_col).value
+        for row in range(hris.data_start_row, ws.max_row + 1):
+            employee_id_raw = ws.cell(row=row, column=hris.employee_id_col).value
             if not employee_id_raw:
                 continue
             employee_id = str(employee_id_raw).strip()
             
             for col in range(start_col, end_col + 1):
                 overtime = ws.cell(row=row, column=col).value
-                date = ws.cell(row=1, column=col).value
+                date = ws.cell(row=hris.date_header_row, column=col).value
                 
                 if not date:
                     continue

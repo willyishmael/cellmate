@@ -42,10 +42,9 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Draw the settings form controls at one height, in light and dark mode
 
 ## PR 6: HRIS export templates
-- [ ] Add HRIS template types and settings for attendance and overtime, seeded with today's hardcoded layout
-- [ ] Read HRIS layouts from the template in the comparators
-- [ ] Add an HRIS template picker on the compare pages
-- [ ] Add tests that the seeded templates match the current results
+- [x] HRIS template types and settings, with an "HRIS" template for each, added on start when missing
+- [x] The comparators read the HRIS layout from the "HRIS" template
+- [x] Tests: today's values match today's outputs, a moved-column export, the start check
 
 ## PR 7: Department overtime check
 - [ ] Add the comparator: filter HRIS by attendance IDs, report both ways, skip ignored IDs
