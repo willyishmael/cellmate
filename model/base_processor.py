@@ -4,7 +4,7 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
-from model.data_class.settings import AttendanceSettings, OvertimeOptDrvSettings, OvertimeSettings
+from model.data_class.settings import AttendanceSettings, HrisSettings, OvertimeOptDrvSettings, OvertimeSettings
 from model.helper.date_utils import format_date, try_parse_date
 
 logger = logging.getLogger(__name__)
@@ -92,6 +92,29 @@ class BaseProcessor:
 
         return self.overtime_optdrv_settings
     
+    def apply_hris_settings(self, settings: dict[str, any], template_type: str) -> HrisSettings:
+        """Read the HRIS layout from an "HRIS" template's settings.
+
+        Unlike the manual report settings there are no fallback values: an empty
+        or non-number value stops the compare, naming the template and the field.
+        """
+
+        def number(key: str, label: str) -> int:
+            value = str(settings.get(key, "")).strip()
+            if not value.isdigit() or int(value) < 1:
+                raise ValueError(
+                    f"The HRIS template ({template_type}) needs a number of 1 or more "
+                    f"for '{label}'. Fix it in the Templates tab."
+                )
+            return int(value)
+
+        return HrisSettings(
+            employee_id_col=number("employee_id_column", "Employee ID Column"),
+            date_header_row=number("date_header_row", "Date Header Row"),
+            data_start_row=number("data_start_row", "Data Start Row"),
+            first_date_col=number("first_date_column", "First Date Column"),
+        )
+
     def load_source_wb(self, file_path: str) -> Workbook:
         """Load Source Excel file. This will handle both attendance and overtime files."""
         path = Path(file_path)

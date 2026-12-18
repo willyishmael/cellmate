@@ -80,8 +80,34 @@ Approved by William on 2026-11-30. Sections follow the PR order. Steps are track
 - Before merging: open the built app on Windows and check the page.
 
 ## PR 6: HRIS export templates
-- HRIS layouts are hardcoded in the comparators (for example, ID column, name column, first data row, first date column). Move them into editable templates, like the manual report templates, so a format change needs no code change.
-- One HRIS template type each for attendance and overtime, chosen on the compare page.
+- Why: the HRIS export layout is hardcoded in the comparators. If HRIS moves a column, the compare reads the wrong cells until the code is changed. The layout rarely changes, so this only makes it editable.
+- Where: the three comparators and the template settings. The pages don't change.
+- When: before PR 7, which reads the HRIS overtime export too.
+- Approved by William on 2026-12-18.
+- Two new template types:
+  - `hris_attendance`, used by the Attendance compare.
+  - `hris_overtime`, used by the Overtime and OPTDRV Overtime compares (they read the same export).
+- Settings (saved names come from the labels, as for the other templates):
+
+  | Label | Saved name | Attendance today | Overtime today |
+  |---|---|---|---|
+  | Employee ID Column | `employee_id_column` | 1 | 3 |
+  | Date Header Row | `date_header_row` | 1 | 1 |
+  | Data Start Row | `data_start_row` | 2 | 2 |
+  | First Date Column | `first_date_column` | 5 | 8 |
+
+  - Every sheet of the HRIS export is read, as today.
+  - The name column is not used by the compares today, so it is not a setting.
+- One template named "HRIS" for each type, with today's values. The compares always use it.
+  - They are added to `data/templates.json` for new installs.
+  - On start, if a type has no "HRIS" template (an existing copy, or one deleted in the Templates tab), the app adds it with today's values and saves. Other templates are left as they are.
+- Editing: in the Templates tab, as for the other templates (Edit opens the settings as text).
+- A bad value (empty, or not a number) stops the compare with a message naming the HRIS template and the field.
+- Stays the same: compare results with today's values, the pages, the manual templates, and Extract.
+- Tests:
+  - With today's values, the compares match the expected outputs as today.
+  - An HRIS export with its columns moved gives the same result once its template is changed to match.
+  - The start check adds a missing HRIS template and leaves existing templates as they are.
 
 ## PR 7: Department overtime check (new procedure)
 Checks a department's manual reports against the HRIS overtime export. The existing one-way compares stay as they are.
