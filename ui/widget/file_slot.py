@@ -2,7 +2,7 @@ import os
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QFileDialog, QFrame, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
+    QFileDialog, QFrame, QHBoxLayout, QLabel, QSizePolicy, QToolButton, QVBoxLayout,
 )
 
 from ui.widget import theme
@@ -11,7 +11,14 @@ EXCEL_EXTENSIONS = (".xlsx", ".xls")
 
 
 class _ElidedLabel(QLabel):
-    """A label that shortens its text in the middle to fit its current width."""
+    """A label that shows its text on up to two lines to fit its current width.
+
+    A long text wraps onto a second line (at a space when there is one). Text that
+    still doesn't fit is shortened in the middle of the second line, so the end
+    (e.g. ".xlsx") stays visible.
+    """
+
+    MAX_LINES = 2
 
     def __init__(self):
         super().__init__()
@@ -28,13 +35,29 @@ class _ElidedLabel(QLabel):
         self._elide()
 
     def _elide(self) -> None:
-        self.setText(self.fontMetrics().elidedText(self._full_text, Qt.ElideMiddle, max(self.width(), 20)))
+        text = self._full_text
+        fm = self.fontMetrics()
+        width = max(self.width(), 20)
+        if fm.horizontalAdvance(text) <= width:
+            shown = text
+        else:
+            # Longest start that fits on the first line, broken at a space if one is near the end
+            fit = 1
+            while fit < len(text) and fm.horizontalAdvance(text[:fit + 1]) <= width:
+                fit += 1
+            space = text.rfind(" ", 0, fit + 1)
+            cut = space + 1 if space > fit // 2 else fit
+            first, rest = text[:cut].rstrip(), text[cut:].lstrip()
+            shown = first + "\n" + fm.elidedText(rest, Qt.ElideMiddle, width)
+        if shown != self.text():
+            self.setText(shown)
 
 
 class FileSlot(QFrame):
-    """One slim row for one required file: label, filename, a tick when loaded, and a clear button.
+    """One box for one required file: the label, a tick when loaded and a clear button on
+    the first line, and the filename on its own full-width line below.
 
-    An optional note shows in small grey text under the label, e.g. "Compare only".
+    An optional note shows in small grey text next to the label, e.g. "Compare only".
 
     Drop an Excel file on the row, or click it to browse. Pages read `file_path`
     and call `validate_file()`.
@@ -51,20 +74,11 @@ class FileSlot(QFrame):
         self.setAcceptDrops(True)
         self.setCursor(Qt.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.setMinimumHeight(40)
 
         self.title = QLabel(label)
         self.title.setStyleSheet("font-weight: bold;")
         self.note = QLabel(note)
         self.note.setVisible(bool(note))
-
-        # Label with the note under it
-        self.title_box = QWidget()
-        title_layout = QVBoxLayout(self.title_box)
-        title_layout.setContentsMargins(0, 0, 0, 0)
-        title_layout.setSpacing(0)
-        title_layout.addWidget(self.title)
-        title_layout.addWidget(self.note)
 
         self.name = _ElidedLabel()
 
@@ -77,13 +91,25 @@ class FileSlot(QFrame):
         self.clear_button.setAutoRaise(True)
         self.clear_button.clicked.connect(self.clear)
 
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(10, 4, 6, 4)
-        layout.setSpacing(8)
-        layout.addWidget(self.title_box)
-        layout.addWidget(self.name, 1)
-        layout.addWidget(self.tick)
-        layout.addWidget(self.clear_button)
+        # Keep their space when hidden, so the box doesn't change height when a file is added
+        for w in (self.tick, self.clear_button):
+            policy = w.sizePolicy()
+            policy.setRetainSizeWhenHidden(True)
+            w.setSizePolicy(policy)
+
+        top = QHBoxLayout()
+        top.setSpacing(8)
+        top.addWidget(self.title)
+        top.addWidget(self.note)
+        top.addStretch(1)
+        top.addWidget(self.tick)
+        top.addWidget(self.clear_button)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(10, 6, 6, 8)
+        layout.setSpacing(2)
+        layout.addLayout(top)
+        layout.addWidget(self.name)
 
         self._set_highlight(False)
         self._refresh()
@@ -106,13 +132,6 @@ class FileSlot(QFrame):
         if not self.file_path:
             return False, f"Please add the {self.label} file."
         return True, ""
-
-    @staticmethod
-    def align_labels(slots: list["FileSlot"]) -> None:
-        """Give the slots' labels one width, so their filenames line up."""
-        width = max(s.title_box.sizeHint().width() for s in slots)
-        for s in slots:
-            s.title_box.setFixedWidth(width)
 
     # --- drop and browse ------------------------------------------------------------
 

@@ -10,12 +10,13 @@ class OvertimeOptDrvPage(BasePage):
     manual_label = "OPTDRV Overtime"
     hris_label = "HRIS Overtime"
     field_configs = {
-        "Employee ID Column": "Enter Employee ID Column Index (e.g., 5)",
-        "Employee Name Column": "Enter Employee Name Column Index (e.g., 6)",
-        "Company Code Column": "Enter Company Code Column Index (e.g., 7)",
-        "Data Start Row": "Enter Data Start Row Index (e.g., 2)",
-        "Date Header Row": "Enter Date Header Row Index (e.g., 1)",
-        "Row Counter Column": "Enter Row Counter Column Index (e.g., 3)",
+        # Two per line: columns first, then rows
+        "Employee ID Column": "e.g. 5",
+        "Employee Name Column": "e.g. 6",
+        "Company Code Column": "e.g. 7",
+        "Row Counter Column": "e.g. 3",
+        "Data Start Row": "e.g. 2",
+        "Date Header Row": "e.g. 1",
     }
     text_configs = {
         "Sheet Names": "Enter sheet names separated by commas (e.g., Sheet1, Sheet2)",

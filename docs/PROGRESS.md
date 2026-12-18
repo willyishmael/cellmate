@@ -37,8 +37,9 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Log rows and date headers outside the period as warnings
 
 ## PR 5: Page layout
-- [ ] Half-and-half width, dates on one line, and less space between rows (after the mockup is approved)
-- [ ] Two number fields per line, with short placeholders
+- [x] File slots: the filename on its own line under the label
+- [x] Settings form: half-and-half width, labels above boxes, two number fields per line (columns, then rows), Period on its own line with the dates side by side; the file slots scroll above fixed Extract and Compare buttons
+- [x] Draw the settings form controls at one height, in light and dark mode
 
 ## PR 6: HRIS export templates
 - [ ] Add HRIS template types and settings for attendance and overtime, seeded with today's hardcoded layout
@@ -60,4 +61,3 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 
 ## PR 9: Housekeeping
 - [ ] Update the build commands in README.md and `.github/copilot-instructions.md`
-- [ ] Confirm #5 (scrollable right panel) on a small screen

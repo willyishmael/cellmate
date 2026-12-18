@@ -10,9 +10,10 @@ class OvertimePage(BasePage):
     manual_label = "Overtime"
     hris_label = "HRIS Overtime"
     field_configs = {
-        "Employee ID Column": "Enter Employee ID Column Index (e.g., 5)",
-        "Data Start Row": "Enter Data Start Row Index (e.g., 2)",
-        "Row Counter Column": "Enter Row Counter Column Index (e.g., 3)",
+        # Two per line: columns first, then rows
+        "Employee ID Column": "e.g. 5",
+        "Row Counter Column": "e.g. 3",
+        "Data Start Row": "e.g. 2",
     }
     text_configs = {
         "Sheet Names": "Enter sheet names separated by commas (e.g., Sheet1, Sheet2)",
