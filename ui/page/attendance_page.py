@@ -1,5 +1,6 @@
 from PySide6.QtWidgets import QCheckBox, QVBoxLayout
 
+from model.helper.hris_templates import HRIS_ATTENDANCE
 from ui.page.base_page import BasePage
 from view_model.attendance_view_model import AttendanceViewModel
 from view_model.template_view_model import TemplateViewModel
@@ -7,6 +8,7 @@ from view_model.template_view_model import TemplateViewModel
 
 class AttendancePage(BasePage):
     template_type = "attendance"
+    hris_template_type = HRIS_ATTENDANCE
     manual_label = "Attendance"
     hris_label = "HRIS Attendance"
     field_configs = {

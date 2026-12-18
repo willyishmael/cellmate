@@ -43,7 +43,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 
 ## PR 6: HRIS export templates
 - [x] HRIS template types and settings, with an "HRIS" template for each, added on start when missing
-- [ ] The comparators read the HRIS layout from the "HRIS" template
+- [x] The comparators read the HRIS layout from the "HRIS" template
 - [ ] Tests: today's values match today's outputs, a moved-column export, the start check
 
 ## PR 7: Department overtime check

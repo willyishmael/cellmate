@@ -40,10 +40,11 @@ class OvertimeOptDrvViewModel():
         date_start_str: str,
         date_end_str: str,
         overtime_file: str,
-        hris_file: str
+        hris_file: str,
+        hris_settings: Optional[dict] = None,
     ) -> Result:
         try:
-            self.comparator.compare(settings, date_start_str, date_end_str, overtime_file, hris_file)
+            self.comparator.compare(settings, date_start_str, date_end_str, overtime_file, hris_file, hris_settings)
             self.errors = []
             return Result(success=True, data=[])
         except Exception as e:

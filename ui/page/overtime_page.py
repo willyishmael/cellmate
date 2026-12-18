@@ -1,5 +1,6 @@
 from typing import Optional
 
+from model.helper.hris_templates import HRIS_OVERTIME
 from ui.page.base_page import BasePage
 from view_model.overtime_view_model import OvertimeViewModel
 from view_model.template_view_model import TemplateViewModel
@@ -7,6 +8,7 @@ from view_model.template_view_model import TemplateViewModel
 
 class OvertimePage(BasePage):
     template_type = "overtime"
+    hris_template_type = HRIS_OVERTIME
     manual_label = "Overtime"
     hris_label = "HRIS Overtime"
     field_configs = {

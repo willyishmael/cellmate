@@ -3,7 +3,8 @@ from typing import Optional
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 from model.base_processor import BaseProcessor
-from model.data_class.settings import AttendanceSettings
+from model.data_class.settings import AttendanceSettings, HrisSettings
+from model.helper.hris_templates import DEFAULT_HRIS_SETTINGS, HRIS_ATTENDANCE
 from model.helper.date_utils import format_date
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
@@ -28,7 +29,8 @@ class AttendanceComparator(BaseProcessor):
         date_start_str: str, 
         date_end_str: str, 
         attendance_file: str,
-        hris_file: str
+        hris_file: str,
+        hris_settings: Optional[dict] = None,
     ) -> None:
         """Run the comparison process with given settings and files."""
         logger.info("Starting comparison process...")
@@ -38,6 +40,8 @@ class AttendanceComparator(BaseProcessor):
         self.duplicates.clear()
         
         attendance_settings = self.apply_attendance_settings(settings)
+        # The "HRIS" template's layout; without one (as in the tests), today's layout
+        hris = self.apply_hris_settings(hris_settings or DEFAULT_HRIS_SETTINGS[HRIS_ATTENDANCE], HRIS_ATTENDANCE)
         source_wb = self.load_source_wb(attendance_file)
         hris_wb = self.load_hris_wb(hris_file)
         output_dir = self.get_output_dir(attendance_file)
@@ -58,7 +62,7 @@ class AttendanceComparator(BaseProcessor):
         for ws in source_ws:
             self._process_attendance_sheet(ws, attendance_settings, targets, date_start_str, date_end_str)
         for ws in hris_ws:
-            self._process_hris_sheet(ws, attendance_settings, targets, date_start_str, date_end_str)
+            self._process_hris_sheet(ws, hris, date_start_str, date_end_str)
             
         self._build_attendance_comparison_row(self.attendance_index, targets)
             
@@ -179,21 +183,16 @@ class AttendanceComparator(BaseProcessor):
     def _process_hris_sheet(
         self, 
         ws: Worksheet,
-        settings: AttendanceSettings,
-        targets: dict[str, Workbook],
+        hris: HrisSettings,
         date_start_str: str, 
         date_end_str: str
     ) -> None:
         logger.info("Processing HRIS sheet: %s", ws.title)
         
-        start_row = 2
-        id_col = 1
-        name_col = 2
-        
         # Extract dates from header row
         header_dates = []
-        for col in range(5, ws.max_column + 1):
-            cell_value = ws.cell(row=1, column=col).value
+        for col in range(hris.first_date_col, ws.max_column + 1):
+            cell_value = ws.cell(row=hris.date_header_row, column=col).value
             try:
                 date = format_date(cell_value, date_start_str)
                 header_dates.append((col, date))
@@ -202,15 +201,15 @@ class AttendanceComparator(BaseProcessor):
             
         # Find the period's start and end columns; stop if either date is missing
         start_col, end_col = self.find_period_columns(
-            ws, "HRIS export", header_dates, 1, date_start_str, date_end_str
+            ws, "HRIS export", header_dates, hris.date_header_row, date_start_str, date_end_str
         )
         
         # Process each row of data
-        for row in range(start_row, ws.max_row + 1):
-            employee_id = ws.cell(row=row, column=id_col).value
+        for row in range(hris.data_start_row, ws.max_row + 1):
+            employee_id = ws.cell(row=row, column=hris.employee_id_col).value
 
             for col in range(start_col, end_col + 1):
-                date = ws.cell(row=1, column=col).value
+                date = ws.cell(row=hris.date_header_row, column=col).value
                 status = ws.cell(row=row, column=col).value
                 if not status or str(status).strip() == "" or not date:
                     continue

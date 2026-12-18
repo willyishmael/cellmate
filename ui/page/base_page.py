@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (
     QPushButton, QScrollArea, QSplitter, QVBoxLayout, QWidget,
 )
 
+from model.helper.hris_templates import HRIS_TEMPLATE_NAME
 from model.template_model import Template
 from ui.widget.company_code_checkbox import CompanyCodeCheckbox
 from ui.widget.file_slot import FileSlot
@@ -32,6 +33,7 @@ class BasePage(QWidget):
     """
 
     template_type: str = ""
+    hris_template_type: str = ""  # whose "HRIS" template Compare reads
     manual_label: str = ""  # e.g. "Attendance"
     hris_label: str = ""    # e.g. "HRIS Attendance"
     field_configs: dict[str, str] = {}  # number fields: label -> placeholder
@@ -74,7 +76,7 @@ class BasePage(QWidget):
         raise NotImplementedError
 
     def compare_job(self) -> Callable:
-        """The view model function that runs Compare: f(settings, start, end, manual_file, hris_file)."""
+        """The view model function that runs Compare: f(settings, start, end, manual_file, hris_file, hris_settings)."""
         raise NotImplementedError
 
     def add_fields_before_dates(self, form: QVBoxLayout) -> None:
@@ -318,12 +320,27 @@ class BasePage(QWidget):
             return
         if not self._check_slots([self.manual_slot, self.hris_slot]):
             return
+        hris_settings = self._hris_settings()
+        if hris_settings is None:
+            return
         start, end = self._period()
         self._run(
             "Comparing data...", "comparison",
             self.compare_job(), settings, start, end,
-            self.manual_slot.file_path, self.hris_slot.file_path,
+            self.manual_slot.file_path, self.hris_slot.file_path, hris_settings,
         )
+
+    def _hris_settings(self) -> dict | None:
+        """The HRIS export layout from the "HRIS" template, edited in the Templates tab."""
+        for template in self.template_vm.get_templates(template_type=self.hris_template_type):
+            if template.name == HRIS_TEMPLATE_NAME:
+                return dict(template.settings)
+        QMessageBox.warning(
+            self, "Warning",
+            f"The {HRIS_TEMPLATE_NAME} template ({self.hris_template_type}) is missing. "
+            "Restart Cellmate to add it again.",
+        )
+        return None
 
     def _run(self, message: str, action: str, job: Callable, *args) -> None:
         """Run a job on a background thread with a loading dialog, then report the result."""
