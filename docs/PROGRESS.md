@@ -47,10 +47,9 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Tests: today's values match today's outputs, a moved-column export, the start check
 
 ## PR 7: Department overtime check
-- [ ] Add the comparator: filter HRIS by attendance IDs, report both ways, skip ignored IDs
-- [ ] Add the view model and a new page with 4 file slots
-- [ ] Register the tab
-- [ ] Add tests
+- [x] The department check: read the reports and HRIS, list overtime not in the reports and employees not in HRIS
+- [ ] The Department Check tab: 4 file slots, three template dropdowns, the period, the log panel
+- [ ] Tests with planted cases
 
 ## PR 8: Overtime check and save location
 - [ ] Parse the overtime hours multiplier (`4(X2)`, `4(X1)`, `4`)

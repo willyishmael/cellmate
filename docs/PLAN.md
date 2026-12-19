@@ -110,14 +110,31 @@ Approved by William on 2026-11-30. Sections follow the PR order. Steps are track
   - The start check adds a missing HRIS template and leaves existing templates as they are.
 
 ## PR 7: Department overtime check (new procedure)
-Checks a department's manual reports against the HRIS overtime export. The existing one-way compares stay as they are.
-- Inputs (4 slots): department attendance report, overtime report, OPTDRV report, HRIS overtime export. Attendance and HRIS are required; then overtime, OPTDRV, or both.
-- Match on employee ID plus date, the same key the current comparators use.
-- Use the attendance report's employee IDs to pick that department's employees from the HRIS export.
-- Report both ways:
-  - HRIS overtime with no match in the overtime or OPTDRV report (uploaded, then removed from the manual report).
-  - IDs in the attendance, overtime or OPTDRV report that are not in the HRIS export, except IDs on the template's ignore list.
-- No separate department file: each department's report and template already define it.
+- Why: the overtime compares only look at employees in the overtime report. An employee whose overtime is in HRIS but who was left out of the report, or removed after upload, is never shown. Neither is an employee missing from HRIS altogether.
+- Where: a new "Department Check" tab after OPTDRV Overtime. The existing compares stay as they are.
+- Approved by William on 2026-12-19.
+- Files (4 slots):
+  - Attendance: required. Its employee IDs define the department.
+  - Overtime and OPTDRV Overtime: noted "optional", but at least one is needed. A report left out counts as empty.
+  - HRIS Overtime: required. Read with the `hris_overtime` "HRIS" template (PR 6).
+- Settings:
+  - Three template dropdowns: Attendance, Overtime, OPTDRV Overtime. Each lists the existing templates of that type, and the reports are read with them, the same way as Extract and Compare read them. No new template type, and nothing to save.
+  - The period (Period, Start Date, End Date), as on the other tabs.
+  - The attendance template's ignore list applies to all three reports.
+- Match on employee ID plus date, the same key the current compares use.
+- Output: one workbook, `"{start} to {end} {attendance template} Department Check .xlsx"`, saved next to the attendance report, with two sheets:
+  - **Overtime not in reports:** a day in the period where HRIS has overtime (not 0) for a department employee, and neither the overtime nor the OPTDRV Overtime report has an entry for that employee on that day. Columns: Tanggal, Employee ID, Nama Karyawan, HRIS Overtime. The name comes from the attendance report.
+  - **Not in HRIS:** an employee ID in any of the three reports with no row in the HRIS export. Columns: Employee ID, Nama Karyawan, Found In (e.g. "Attendance, Overtime").
+  - Sorted by employee ID, then date. A sheet with nothing to report says so in its first row.
+- Reading the reports follows the current rules: last row from the row counter, overtime employee blocks, the missing-date check, and the period warnings. The same stops and warnings apply.
+- Same page parts as the other tabs: file slots, settings form look, log panel, Extract-style button ("Check Department").
+- Stays the same: the other tabs, their outputs, and the templates.
+- Tests: sample department files with each case planted:
+  - an HRIS-only overtime day
+  - an employee missing from the overtime report
+  - an employee missing from HRIS
+  - an ignored ID
+  - only one of the two overtime reports given
 
 ## PR 8: Overtime check and save location
 - **Save location setting (App Info tab):** next to the manual report (default), ask each time, or a fixed folder.
