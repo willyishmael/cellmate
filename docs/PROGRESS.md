@@ -48,7 +48,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 
 ## PR 7: Department overtime check
 - [x] The department check: read the reports and HRIS, list overtime not in the reports and employees not in HRIS
-- [ ] The Department Check tab: 4 file slots, three template dropdowns, the period, the log panel
+- [x] The Department Check tab: 4 file slots, three template dropdowns, the period, the log panel
 - [ ] Tests with planted cases
 
 ## PR 8: Overtime check and save location
