@@ -37,14 +37,18 @@ def outputs(workdir, pattern):
     return sorted(workdir.glob(pattern))
 
 
-# --- Overtime report: rows outside the period -------------------------------------
+# --- Overtime report: rows outside the payroll period ------------------------------
+
+def outside(messages):
+    return [m for m in messages if "outside the payroll period" in m]
+
 
 def test_sample_overtime_row_after_the_period_is_reported(workdir, warnings):
-    # PTM row 30 (KARYAWAN 13) is dated 2026-12-26, one day after the period
+    # PTM row 30 (KARYAWAN 13) is dated 2026-12-26, one day after the payroll period
     OvertimeExtractor().extract(MSC_OVERTIME, START, END, str(workdir / "overtime_msc.xlsx"))
-    assert warnings() == [
+    assert outside(warnings()) == [
         'Overtime report (sheet "PTM"), row 30, OBI-91130625 KARYAWAN 13: date 2026-12-26 '
-        "is outside the period 2026-11-26 to 2026-12-25, so it was skipped"
+        "is outside the payroll period 2026-11-26 to 2026-12-25, so it was skipped"
     ]
 
 
@@ -55,7 +59,7 @@ def test_overtime_row_with_wrong_year_is_reported_and_run_finishes(workdir, warn
     )
     assert (
         'Overtime report (sheet "PTM"), row 21, OBI-90080825 KARYAWAN 08: date 2025-12-03 '
-        "is outside the period 2026-11-26 to 2026-12-25, so it was skipped"
+        "is outside the payroll period 2026-11-26 to 2026-12-25, so it was skipped"
     ) in warnings()
     assert len(outputs(workdir, "* Overtime Comparison .xlsx")) == 3
 

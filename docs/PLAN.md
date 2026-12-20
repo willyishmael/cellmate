@@ -137,8 +137,39 @@ Approved by William on 2026-11-30. Sections follow the PR order. Steps are track
   - only one of the two overtime reports given
 
 ## PR 8: Overtime check and save location
-- **Save location setting (App Info tab):** next to the manual report (default), ask each time, or a fixed folder.
-- **Overtime check:** flag rows where the numbers don't add up. Hours must equal finish minus start, and total must equal hours × multiplier. `4(X2)` = 4 × 2, `4(X1)` and `4` = 4 × 1. Example: 19:00 to 23:00 is 4 hours, so `4(X2)` should total 8. Weekdays and holidays are ignored.
+
+Approved by William on 2026-12-20, as one PR.
+
+### Overtime check
+- Why: the overtime report is typed by hand. A wrong finish time, total or date goes into the output and HRIS unnoticed. Each run should check the whole report, not only the selected days.
+- Where: the overtime report, checked whenever it is read: Overtime Extract and Compare, and the Department Check.
+- Columns (from the template's Employee ID Column, as today): Mulai (H), Selesai (I), the hours with their multiplier (J, e.g. `4(X2)`), and the total (K).
+- **Payroll period:** 26th to 25th, the one holding the selected dates (selected 2026-12-10 gives 2026-11-26 to 2026-12-25). Dates spanning two payroll periods give both.
+- Checked on every filled-in row of the report, whatever dates are selected (only the selected dates are still extracted or compared):
+  1. **Date inside the payroll period.** A row dated outside it is reported (e.g. a wrong month or year). A filled-in row with no date, or a date that can't be read, is reported too.
+     - This replaces today's warning, which compares rows with the selected dates. On a one-day run it flagged every other day of the report.
+  2. **Hours = finish − start.** 19:00 to 23:00 is 4 hours. A finish earlier than the start runs past midnight (22:00 to 02:00 is 4 hours). Minutes count (18:00 to 21:30 is 3.5).
+  3. **Total = hours × multiplier.** `4(X2)` is 4 × 2, `4(X1)` and `4` are 4 × 1. Spaces, a small x, and 3,5 or 3.5 are accepted.
+  - A check is skipped when its cells are empty. J text that can't be read (e.g. "4 jam") is reported.
+  - Weekdays and holidays are not checked.
+- Warn only, in the log panel and the log file, naming the sheet, row, employee, date and what doesn't match. For example: `Overtime report (sheet "PTM"), row 25, OBI-9100223 KARYAWAN 10, 2026-12-04: total in column K is 4, but 3(X2) makes 6.` The run still goes ahead.
+- Outputs don't change: rows outside the selected dates are still skipped. For example, a row whose K is 0 because J has no multiplier is still left out, as today. Now it is also warned about.
+- Sample file: the MSC overtime report already has a wrong finish time (KARYAWAN 09), a wrong total (KARYAWAN 10), an hours value with no multiplier (KARYAWAN 12), and a row dated 26/12, outside the payroll period (KARYAWAN 13).
+
+### Save location
+- Why: output files always go next to the manual report. Some users want them in one folder.
+- Setting on the App Info tab, with three choices:
+  - **Next to the manual report:** the default, as today.
+  - **Ask each time:** a folder dialog opens when Extract, Compare or Check Department is clicked. It starts in the last folder used. Cancel stops the run.
+  - **A fixed folder:** chosen with Browse.
+- Used by every output: Extract and Compare on the three work tabs, and the Department Check.
+- If the fixed folder no longer exists (e.g. a drive is unplugged), the run stops before starting and says to change it on the App Info tab.
+- Stored in `settings.json`, next to `templates.json` in the app data folder. It is not part of the templates.
+- File names don't change.
+
+- Tests:
+  - Overtime check: each case in the sample file, a past-midnight shift, minutes, the J forms, a row outside the payroll period, a one-day run (no warning for the period's other days), and the outputs unchanged.
+  - Save location: outputs saved in the chosen folder; the default is unchanged; a missing fixed folder stops the run; the setting is saved and read back.
 
 ## PR 9: Housekeeping
 - Update the build commands in README.md and `.github/copilot-instructions.md` to match BUILD_INSTRUCTIONS.md.

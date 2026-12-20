@@ -114,6 +114,8 @@ class OvertimeComparator(BaseProcessor):
             shift = ws.cell(row=row, column=settings.shift_col).value
             overtime = ws.cell(row=row, column=settings.ovt_col).value
             overtime_hours = ws.cell(row=row, column=settings.ovt_hour_col).value
+            # Check the whole report, not only the selected dates (warn only)
+            self.check_overtime_row(ws, row, settings, f"{employee_id} {employee_name}".strip(), date_start_str, date_end_str)
                 
             _id = ws.cell(row=row, column=settings.employee_id_col).value
             _name = ws.cell(row=row, column=settings.employee_name_col).value
@@ -133,8 +135,6 @@ class OvertimeComparator(BaseProcessor):
                 end_dt = parsed_date
 
             if not (start_dt <= parsed_date <= end_dt):
-                if shift or overtime or overtime_hours:  # a filled-in row, not a blank one
-                    self.warn_row_outside_period(ws, row, f"{employee_id} {employee_name}".strip(), parsed_date, date_start_str, date_end_str)
                 continue
                 
             if not shift or not overtime or not overtime_hours:
