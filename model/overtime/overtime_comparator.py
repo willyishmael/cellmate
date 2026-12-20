@@ -29,6 +29,7 @@ class OvertimeComparator(BaseProcessor):
         overtime_file: str,
         hris_file: str,
         hris_settings: Optional[dict] = None,
+        output_dir: Optional[str] = None,
     ) -> None:
         self.overtime_index = {}
         self.report_employees = {}
@@ -39,7 +40,7 @@ class OvertimeComparator(BaseProcessor):
         hris = self.apply_hris_settings(hris_settings or DEFAULT_HRIS_SETTINGS[HRIS_OVERTIME], HRIS_OVERTIME)
         source_wb = self.load_source_wb(overtime_file)
         hris_wb = self.load_hris_wb(hris_file)
-        output_dir = self.get_output_dir(overtime_file)
+        output_dir = self.get_output_dir(overtime_file, output_dir)
         source_ws = self.get_source_sheets(source_wb, overtime_settings.sheet_names)
         hris_ws = self.get_hris_source_sheets(hris_wb)
         

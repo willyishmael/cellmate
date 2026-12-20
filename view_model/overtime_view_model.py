@@ -22,10 +22,11 @@ class OvertimeViewModel():
         settings: dict,
         date_start_str: str,
         date_end_str: str,
-        overtime_file: str
+        overtime_file: str,
+        output_dir: Optional[str] = None,
     ) -> Result:
         try:
-            self.extractor.extract(settings, date_start_str, date_end_str, overtime_file)
+            self.extractor.extract(settings, date_start_str, date_end_str, overtime_file, output_dir)
             self.errors = []
             return Result(success=True, data=[])
         except Exception as e:
@@ -42,9 +43,10 @@ class OvertimeViewModel():
         overtime_file: str,
         hris_file: str,
         hris_settings: Optional[dict] = None,
+        output_dir: Optional[str] = None,
     ) -> Result:
         try:
-            self.comparator.compare(settings, date_start_str, date_end_str, overtime_file, hris_file, hris_settings)
+            self.comparator.compare(settings, date_start_str, date_end_str, overtime_file, hris_file, hris_settings, output_dir)
             self.errors = []
             return Result(success=True, data=[])
         except Exception as e:

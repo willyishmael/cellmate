@@ -132,9 +132,9 @@ class BaseProcessor:
         hris_wb = load_workbook(path, data_only=True)
         return hris_wb
 
-    def get_output_dir(self, file_path: str) -> Path:
-        """Return directory where output files should be saved."""
-        return Path(file_path).parent
+    def get_output_dir(self, file_path: str, output_dir: str | None = None) -> Path:
+        """Where output files are saved: the chosen folder, or next to the report when none is given."""
+        return Path(output_dir) if output_dir else Path(file_path).parent
 
     def get_source_sheets(self, source_wb: Workbook, sheet_names: list[str]) -> list[Worksheet]:
         """Return sheet objects based on settings.sheet_names."""

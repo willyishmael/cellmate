@@ -21,13 +21,14 @@ class AttendanceExtractor(BaseProcessor):
         settings: dict, 
         date_start_str: str, 
         date_end_str: str, 
-        file: str
+        file: str,
+        output_dir: Optional[str] = None,
     ) -> None:
         """Run the extraction process with given settings and file."""
         logger.info("Starting extraction process...")
         attendance_settings = self.apply_attendance_settings(settings)
         source_wb = self.load_source_wb(file)
-        output_dir = self.get_output_dir(file)
+        output_dir = self.get_output_dir(file, output_dir)
         source_ws = self.get_source_sheets(source_wb, attendance_settings.sheet_names)
         
         # Prepare target workbooks for each selected company code
