@@ -239,6 +239,7 @@ class DepartmentChecker(BaseProcessor):
         output_dir: Optional[str] = None,
     ) -> Path:
         output_dir = self.get_output_dir(attendance_file, output_dir)
+        output_dir.mkdir(parents=True, exist_ok=True)  # as save_target_workbooks does for the other outputs
         period = start if start == end else f"{start} to {end}"
         path = output_dir / f"{period} {template_name or ''} Department Check .xlsx".replace("  ", " ")
         try:
