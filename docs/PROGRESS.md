@@ -53,7 +53,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 
 ## PR 8: Overtime check and save location
 - [x] Overtime check on every row: date inside the payroll period (26th to 25th), hours against finish − start, total against hours × multiplier, warned in the log
-- [ ] Save location setting on the App Info tab, stored in settings.json
+- [x] Save location setting on the App Info tab, stored in settings.json
 - [ ] Use the save location for every output (Extract, Compare, Department Check)
 - [ ] Tests
 
