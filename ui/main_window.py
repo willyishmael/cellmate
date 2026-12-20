@@ -7,6 +7,7 @@ from model.version import get_version
 from ui.page.attendance_page import AttendancePage
 from ui.page.overtime_page import OvertimePage
 from ui.page.overtime_optdrv_page import OvertimeOptDrvPage
+from ui.page.department_check_page import DepartmentCheckPage
 from ui.page.template_page import TemplatePage
 from ui.page.app_info_page import AppInfoPage
 from view_model.template_view_model import TemplateViewModel
@@ -25,20 +26,23 @@ class MainWindow(QMainWindow):
         self.attendance_page = AttendancePage(self.template_vm)
         self.overtime_page = OvertimePage(template_vm=self.template_vm)
         self.overtime_optdrv_page = OvertimeOptDrvPage(self.template_vm)
+        self.department_check_page = DepartmentCheckPage(self.template_vm)
         self.templates_page = TemplatePage(self.template_vm)
         self.app_info_page = AppInfoPage()
 
         self.stacked.addWidget(self.attendance_page)  # index 0
         self.stacked.addWidget(self.overtime_page)    # index 1
         self.stacked.addWidget(self.overtime_optdrv_page)    # index 2
-        self.stacked.addWidget(self.templates_page)   # index 3
-        self.stacked.addWidget(self.app_info_page)    # index 4
+        self.stacked.addWidget(self.department_check_page)  # index 3
+        self.stacked.addWidget(self.templates_page)   # index 4
+        self.stacked.addWidget(self.app_info_page)    # index 5
 
         # Replace navigation layout with QTabWidget
         self.tabs = QTabWidget()
         self.tabs.addTab(self.attendance_page, "Attendance")
         self.tabs.addTab(self.overtime_page, "Overtime")
         self.tabs.addTab(self.overtime_optdrv_page, "Overtime OPTDRV")
+        self.tabs.addTab(self.department_check_page, "Department Check")
         self.tabs.addTab(self.templates_page, "Templates")
         self.tabs.addTab(self.app_info_page, "App Info")
 
