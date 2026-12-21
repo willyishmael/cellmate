@@ -1,7 +1,7 @@
 # Cellmate Copilot Instructions
 
 ## Project Overview
-**Cellmate** is a PySide6 desktop app for processing HR data (attendance, overtime, optional drive records) from Excel workbooks. It extracts data by company code using configurable templates and generates comparison reports against HRIS exports.
+**Cellmate** is a PySide6 desktop app for processing HR data (attendance, overtime, OPTDRV overtime) from Excel workbooks. It extracts data by company code using configurable templates and generates comparison reports against HRIS exports.
 
 ## Architecture
 
@@ -9,7 +9,7 @@
 The app follows **Model-View-ViewModel** architecture with three parallel processing tracks:
 - **Attendance**: Extract/compare employee attendance records by company code (PM, PTM, TMP)
 - **Overtime**: Extract/compare overtime hours against HRIS data  
-- **Overtime OPTDRV**: Process optional drive records
+- **Overtime OPTDRV**: Extract/compare OPTDRV (Operator & Driver) overtime against HRIS data
 
 Each track has identical structure:
 ```
@@ -17,6 +17,8 @@ model/{track}/          # Business logic (extractor + comparator)
 view_model/{track}_view_model.py  # Orchestrates model calls, returns Result
 ui/page/{track}_page.py # PySide6 UI, binds to ViewModel
 ```
+
+The **Department Check** reads the attendance report, the overtime and/or OPTDRV overtime report, and the HRIS overtime export, and lists overtime missing from the reports or from HRIS: [model/department_check/department_checker.py](model/department_check/department_checker.py), [view_model/department_check_view_model.py](view_model/department_check_view_model.py), [ui/page/department_check_page.py](ui/page/department_check_page.py).
 
 ### Template System
 Templates store extraction settings (column indices, sheet names, company codes) in JSON. See [data/templates.json](data/templates.json).
@@ -46,20 +48,15 @@ python main.py
 ```
 Entry point: [main.py](main.py) calls `ensure_templates_json()` then shows [ui/main_window.py](ui/main_window.py).
 
+### Running the Tests
+```bash
+pytest
+```
+The tests run Extract, Compare and the Department Check on the workbooks in `tests/fixtures/` and check the output against `tests/expected/`. After an intended output change, run `pytest --update-expected` and review the diff.
+
 ### Building Executables
-See [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md). **Critical**: Build on target OS (no cross-compilation).
-
-**Windows**:
-```bash
-pyinstaller --noconfirm --windowed --name Cellmate --add-data "data\\templates.json;data" --collect-all PySide6 main.py
-```
-Output: `dist\Cellmate\Cellmate.exe` (one-directory mode preferred for PySide6)
-
-**macOS**:
-```bash
-pyinstaller --noconfirm --windowed --name Cellmate --add-data "data/templates.json:data" --collect-all PySide6 main.py
-```
-Output: `dist/Cellmate.app`
+The PyInstaller commands are in [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md). **Critical**: build on the target OS (no cross-compilation).
+- Output: `dist\Cellmate\Cellmate.exe` on Windows (one-directory mode), `dist/Cellmate.app` on macOS.
 
 If runtime crashes with "No module named X", add `--hidden-import=X`.
 
