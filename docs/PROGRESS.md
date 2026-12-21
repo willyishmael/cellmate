@@ -70,4 +70,4 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 ## PR 11: Work tabs in cards
 - [x] Attendance, Overtime and OPTDRV Overtime in cards, solid drop boxes, smaller margins on all tabs; Templates empty card fix
 - [x] Department Check in cards; its own empty-log text
-- [ ] Checks: tests, light/dark renders at full and half width, Extract and Compare from the new buttons
+- [x] Checks: tests, light/dark renders at full and half width, Extract and Compare from the new buttons

@@ -67,6 +67,7 @@ class BasePage(QWidget):
         splitter.addWidget(top)
         splitter.addWidget(log_card)
         splitter.setChildrenCollapsible(False)
+        splitter.setHandleWidth(16)  # the same gap above the log as between the two panes
         splitter.setStretchFactor(0, 1)
         splitter.setStretchFactor(1, 0)
         splitter.setSizes([10_000, 170])

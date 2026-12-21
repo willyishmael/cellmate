@@ -249,6 +249,7 @@ Approved by William on 2026-12-21.
 ### Margins
 - Smaller space around the cards: about 16 px from the window's left, right and bottom edges, down from about 40. The main window's margin around the tabs shrinks too.
 - The same margins on the Templates and Settings tabs, so all six tabs line up.
+- Added at William's request on 2026-12-21: the gap above the Log card is 16 px, the same as the gap between the two panes.
 
 ### Small fixes
 - Added at William's request on 2026-12-21:
