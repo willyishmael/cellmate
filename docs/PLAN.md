@@ -287,6 +287,62 @@ Approved by William on 2026-12-21.
 - The work tab and Department Check tests still pass unchanged.
 - The four tabs rendered on macOS in light and dark, at full and half width, and Extract and Compare run from the new buttons on a sample file.
 
+## PR 12: Installer and release builds
+
+Approved by William on 2026-12-21.
+
+- Why: today users download a zip from GitHub, extract it, and replace the old folder by hand. HR users are on Windows only, but the macOS install should be clear too.
+
+### Windows installer
+- An Inno Setup script (free) turns the PyInstaller folder into one `Cellmate-Setup-<version>.exe` with a normal Next › Install wizard.
+- Installs for the current user, no admin rights needed, in `%LOCALAPPDATA%\Programs\Cellmate`.
+- Start Menu shortcut, optional desktop shortcut, and an uninstaller in "Apps & features".
+- Updating = running a newer installer: it closes Cellmate if it's open and replaces the app in place.
+- Templates and settings stay in `%APPDATA%\Cellmate`, so installing, updating and uninstalling never touch them.
+- The installer isn't code-signed, so Windows shows "Windows protected your PC" the first time; users click More info › Run anyway. A certificate is a possible later step (yearly cost).
+
+### macOS
+- A `Cellmate-<version>.dmg` with the app and an Applications shortcut: open it, drag Cellmate onto Applications.
+- The app isn't signed by Apple, so the first open is blocked. README gives the steps: System Settings › Privacy & Security › Open Anyway (macOS 15 and later), or right-click › Open (earlier versions). Updating = the same drag, replacing the old app.
+
+### Release builds on GitHub
+- A new workflow runs when a version tag (e.g. `2.11.0`) is pushed:
+  1. Stops if the tag doesn't match the version in `model/version.py`.
+  2. Runs the tests.
+  3. Builds the Windows installer on Windows and the DMG on macOS, with the commands in BUILD_INSTRUCTIONS.md.
+  4. Creates a **draft** release with both files. William writes the notes and publishes it; users and the update check only see it then.
+- It can also be started by hand to build both files without making a release, for testing.
+- The zip is no longer made.
+
+### Docs
+- README.md: an "Installing and updating" section for users, step by step:
+  - Windows: download `Cellmate-Setup-<version>.exe` from the latest release, run it (More info › Run anyway on the first warning), open Cellmate from the Start Menu; update by running a newer installer; uninstall from "Apps & features". Moving from an old unzipped copy: install, then delete the old folder (templates are kept).
+  - macOS: download the DMG, drag Cellmate to Applications, the first-open steps, and how to update.
+- BUILD_INSTRUCTIONS.md: how to make a release (change the version, tag, publish the draft) and how to build the installer locally.
+
+### Checks
+- The workflow builds both files from a test run.
+- On a Windows PC (William): install, open, update over it with a newer build, uninstall; templates kept throughout. Also install over an old unzipped copy.
+- On macOS: open the DMG, drag to Applications, first-open steps as written.
+
+## PR 13: Update now
+
+Approved by William on 2026-12-21. Needs PR 12.
+
+- Why: with the installer, an update can be one click from inside Cellmate.
+- Settings tab, Windows only: when an update is available, an **Update now** button next to the badge.
+  1. Asks first: "Update to 2.11.0? Cellmate will close and reopen."
+  2. Downloads the release's setup file with a progress bar; Cancel stops it.
+  3. Checks the download is complete (size, and the file's checksum when GitHub gives one).
+  4. Starts the installer with progress only, no questions, and closes Cellmate. The installer reopens it when done.
+- Not while Extract, Compare or the Department Check is running: it says to wait.
+- If anything fails (no internet, no setup file in the release, bad download), it says why and keeps the "Get it on GitHub" link.
+- macOS keeps "Get it on GitHub" only.
+
+### Tests
+- Picking the setup file from a release, the size and checksum check, and the failure messages, on fake release data (no internet).
+- On a Windows PC (William): start Cellmate with `APP_VERSION` set lower than the latest release, click Update now, and check it updates and reopens with templates kept.
+
 ## Dropped
 - #6 sort exported data.
 - Open folder button.
