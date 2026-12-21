@@ -250,8 +250,10 @@ Approved by William on 2026-12-21.
 - Smaller space around the cards: about 16 px from the window's left, right and bottom edges, down from about 40. The main window's margin around the tabs shrinks too.
 - The same margins on the Templates and Settings tabs, so all six tabs line up.
 
-### Templates tab fix
-- Added at William's request on 2026-12-21: with no template selected, the empty card no longer shows its divider line.
+### Small fixes
+- Added at William's request on 2026-12-21:
+  - Templates tab: with no template selected, the empty card no longer shows its divider line.
+  - Department Check: the empty log says "Logs from Check Department show here." instead of naming Extract and Compare.
 
 ### Not changed
 - The fields, their order, templates, Save and New, and Extract, Compare and Check Department.

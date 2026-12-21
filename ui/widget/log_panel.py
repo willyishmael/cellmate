@@ -46,7 +46,7 @@ class LogPanel(QWidget):
     worker's thread are shown here.
     """
 
-    def __init__(self, parent=None):
+    def __init__(self, placeholder: str = "Logs from Extract and Compare show here.", parent=None):
         super().__init__(parent)
         self._thread_id: int | None = None
         self._lines: list[tuple[str, str]] = []  # (tone, text), kept to redraw on a light/dark switch
@@ -64,7 +64,7 @@ class LogPanel(QWidget):
         self.text = QPlainTextEdit()
         self.text.setReadOnly(True)
         self.text.setMaximumBlockCount(MAX_LINES)
-        self.text.setPlaceholderText("Logs from Extract and Compare show here.")
+        self.text.setPlaceholderText(placeholder)
         # Small by default so the form keeps its room; drag the divider to see more
         self.text.setMinimumHeight(self.text.fontMetrics().lineSpacing() * 3 + 12)
 
