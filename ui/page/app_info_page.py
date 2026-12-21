@@ -10,6 +10,7 @@ from model.helper.app_data import user_templates_path
 from model.helper.update_checker import compare_versions, fetch_latest_release, DEFAULT_REPO
 from model.version import get_version
 from ui.widget import theme
+from ui.widget.save_location_widget import SaveLocationWidget
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +57,10 @@ class AppInfoPage(QWidget):
             f"{templates_path}<br><br>"
         )
         layout.addWidget(info)
+
+        self.save_location = SaveLocationWidget()
+        layout.addWidget(self.save_location)
+        layout.addSpacing(10)
 
         # Open templates folder button
         btn_open_folder = QPushButton("📁 Open Templates Folder")

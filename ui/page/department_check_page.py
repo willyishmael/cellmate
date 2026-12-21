@@ -11,6 +11,7 @@ from ui.widget.file_slot import FileSlot
 from ui.widget.form_field_group import field_label
 from ui.widget.loading_dialog import LoadingDialog
 from ui.widget.log_panel import LogPanel
+from ui.widget.output_folder import choose_output_dir
 from ui.widget.period_date_widget import PeriodDateWidget
 from ui.widget.settings_form_style import FIELD_HEIGHT, apply_settings_form_style
 from ui.widget.worker import Worker
@@ -193,6 +194,10 @@ class DepartmentCheckPage(QWidget):
         args = self._collect()
         if args is None:
             return
+        ok, output_dir = choose_output_dir(self, self.attendance_slot.file_path)
+        if not ok:
+            return
+        args = (*args, output_dir)
         self.loading_dialog = LoadingDialog("Checking the department...", self)
         self.worker = Worker(self.check_vm.check_department, *args)
         self.log_panel.start_run(self.worker, "Department check")

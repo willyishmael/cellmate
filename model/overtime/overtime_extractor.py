@@ -23,12 +23,13 @@ class OvertimeExtractor(BaseProcessor):
         settings: dict,
         date_start_str: str,
         date_end_str: str, 
-        overtime_file: str  
+        overtime_file: str,
+        output_dir: Optional[str] = None,
     ):
         logger.info("Starting extraction for file: %s", overtime_file)
         overtime_settings = self.apply_overtime_settings(settings)
         source_wb = self.load_source_wb(overtime_file)
-        output_dir = self.get_output_dir(overtime_file)
+        output_dir = self.get_output_dir(overtime_file, output_dir)
         source_ws = self.get_source_sheets(source_wb, overtime_settings.sheet_names)
         logger.info("Date Start: %s, Date End: %s", date_start_str, date_end_str)
         
@@ -96,6 +97,8 @@ class OvertimeExtractor(BaseProcessor):
                 shift = ws.cell(row=row, column=settings.shift_col).value
                 overtime = ws.cell(row=row, column=settings.ovt_col).value
                 overtime_hours = ws.cell(row=row, column=settings.ovt_hour_col).value
+                # Check the whole report, not only the selected dates (warn only)
+                self.check_overtime_row(ws, row, settings, f"{employee_id} {employee_name}".strip(), date_start_str, date_end_str)
                 
                 _id = str(ws.cell(row=row, column=settings.employee_id_col).value).strip()
                 _name = str(ws.cell(row=row, column=settings.employee_name_col).value).strip()
@@ -123,8 +126,6 @@ class OvertimeExtractor(BaseProcessor):
 
                 # Skip rows outside date range or with invalid data
                 if not (start_dt <= parsed_date <= end_dt):
-                    if shift or overtime or overtime_hours:  # a filled-in row, not a blank one
-                        self.warn_row_outside_period(ws, row, f"{employee_id} {employee_name}".strip(), parsed_date, date_start_str, date_end_str)
                     continue
                 
                 if not shift or not overtime or not overtime_hours:

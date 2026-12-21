@@ -29,6 +29,7 @@ class OvertimeComparator(BaseProcessor):
         overtime_file: str,
         hris_file: str,
         hris_settings: Optional[dict] = None,
+        output_dir: Optional[str] = None,
     ) -> None:
         self.overtime_index = {}
         self.report_employees = {}
@@ -39,7 +40,7 @@ class OvertimeComparator(BaseProcessor):
         hris = self.apply_hris_settings(hris_settings or DEFAULT_HRIS_SETTINGS[HRIS_OVERTIME], HRIS_OVERTIME)
         source_wb = self.load_source_wb(overtime_file)
         hris_wb = self.load_hris_wb(hris_file)
-        output_dir = self.get_output_dir(overtime_file)
+        output_dir = self.get_output_dir(overtime_file, output_dir)
         source_ws = self.get_source_sheets(source_wb, overtime_settings.sheet_names)
         hris_ws = self.get_hris_source_sheets(hris_wb)
         
@@ -114,6 +115,8 @@ class OvertimeComparator(BaseProcessor):
             shift = ws.cell(row=row, column=settings.shift_col).value
             overtime = ws.cell(row=row, column=settings.ovt_col).value
             overtime_hours = ws.cell(row=row, column=settings.ovt_hour_col).value
+            # Check the whole report, not only the selected dates (warn only)
+            self.check_overtime_row(ws, row, settings, f"{employee_id} {employee_name}".strip(), date_start_str, date_end_str)
                 
             _id = ws.cell(row=row, column=settings.employee_id_col).value
             _name = ws.cell(row=row, column=settings.employee_name_col).value
@@ -133,8 +136,6 @@ class OvertimeComparator(BaseProcessor):
                 end_dt = parsed_date
 
             if not (start_dt <= parsed_date <= end_dt):
-                if shift or overtime or overtime_hours:  # a filled-in row, not a blank one
-                    self.warn_row_outside_period(ws, row, f"{employee_id} {employee_name}".strip(), parsed_date, date_start_str, date_end_str)
                 continue
                 
             if not shift or not overtime or not overtime_hours:

@@ -21,10 +21,11 @@ class AttendanceViewModel:
         self, settings: dict, 
         date_start_str: str, 
         date_end_str: str, 
-        attendance_file: str
+        attendance_file: str,
+        output_dir: Optional[str] = None,
     ) -> Result:
         try:
-            self.extractor.extract(settings, date_start_str, date_end_str, attendance_file)
+            self.extractor.extract(settings, date_start_str, date_end_str, attendance_file, output_dir)
             self.errors = []
             return Result(success=True, data=[])
         except Exception as e:
@@ -40,9 +41,10 @@ class AttendanceViewModel:
         attendance_file: str, 
         hris_file: str,
         hris_settings: Optional[dict] = None,
+        output_dir: Optional[str] = None,
     ) -> Result:
         try:
-            self.comparator.compare(settings, date_start_str, date_end_str, attendance_file, hris_file, hris_settings)
+            self.comparator.compare(settings, date_start_str, date_end_str, attendance_file, hris_file, hris_settings, output_dir)
             self.errors = []
             return Result(success=True, data=[])
         except Exception as e:

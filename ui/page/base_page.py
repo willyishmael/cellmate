@@ -14,6 +14,7 @@ from ui.widget.form_field_group import FormFieldGroup, field_label
 from ui.widget.loading_dialog import LoadingDialog
 from ui.widget.log_panel import LogPanel
 from ui.widget.multi_text_field_group import MultiTextFieldGroup
+from ui.widget.output_folder import choose_output_dir
 from ui.widget.period_date_widget import PeriodDateWidget
 from ui.widget.settings_form_style import apply_settings_form_style
 from ui.widget.template_bar import TemplateBar
@@ -72,11 +73,11 @@ class BasePage(QWidget):
     # --- what each page provides ------------------------------------------------------
 
     def extract_job(self) -> Callable:
-        """The view model function that runs Extract: f(settings, start, end, manual_file)."""
+        """The view model function that runs Extract: f(settings, start, end, manual_file, output_dir)."""
         raise NotImplementedError
 
     def compare_job(self) -> Callable:
-        """The view model function that runs Compare: f(settings, start, end, manual_file, hris_file, hris_settings)."""
+        """The view model function that runs Compare: f(settings, start, end, manual_file, hris_file, hris_settings, output_dir)."""
         raise NotImplementedError
 
     def add_fields_before_dates(self, form: QVBoxLayout) -> None:
@@ -308,10 +309,13 @@ class BasePage(QWidget):
             return
         if not self._check_slots([self.manual_slot]):
             return
+        ok, output_dir = choose_output_dir(self, self.manual_slot.file_path)
+        if not ok:
+            return
         start, end = self._period()
         self._run(
             "Extracting data...", "extraction",
-            self.extract_job(), settings, start, end, self.manual_slot.file_path,
+            self.extract_job(), settings, start, end, self.manual_slot.file_path, output_dir,
         )
 
     def on_compare(self):
@@ -323,11 +327,14 @@ class BasePage(QWidget):
         hris_settings = self._hris_settings()
         if hris_settings is None:
             return
+        ok, output_dir = choose_output_dir(self, self.manual_slot.file_path)
+        if not ok:
+            return
         start, end = self._period()
         self._run(
             "Comparing data...", "comparison",
             self.compare_job(), settings, start, end,
-            self.manual_slot.file_path, self.hris_slot.file_path, hris_settings,
+            self.manual_slot.file_path, self.hris_slot.file_path, hris_settings, output_dir,
         )
 
     def _hris_settings(self) -> dict | None:

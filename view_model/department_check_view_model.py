@@ -23,12 +23,13 @@ class DepartmentCheckViewModel:
         optdrv_file: Optional[str],
         hris_file: str,
         hris_settings: Optional[dict] = None,
+        output_dir: Optional[str] = None,
     ) -> Result:
         try:
             path = self.checker.check(
                 attendance_settings, overtime_settings, optdrv_settings,
                 date_start_str, date_end_str,
-                attendance_file, overtime_file, optdrv_file, hris_file, hris_settings,
+                attendance_file, overtime_file, optdrv_file, hris_file, hris_settings, output_dir,
             )
             return Result(success=True, data=str(path))
         except Exception as e:

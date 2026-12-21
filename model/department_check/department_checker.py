@@ -49,8 +49,9 @@ class DepartmentChecker(BaseProcessor):
         optdrv_file: Optional[str],
         hris_file: str,
         hris_settings: Optional[dict] = None,
+        output_dir: Optional[str] = None,
     ) -> Path:
-        """Run the check and save the result next to the attendance report. Returns its path."""
+        """Run the check and save the result (next to the attendance report unless output_dir is given). Returns its path."""
         if not overtime_file and not optdrv_file:
             raise ValueError("Add the Overtime file, the OPTDRV Overtime file, or both.")
         logger.info("Starting department check...")
@@ -89,7 +90,7 @@ class DepartmentChecker(BaseProcessor):
                     len(overtime_rows), len(missing_rows))
 
         wb = self._build_workbook(overtime_rows, missing_rows)
-        return self._save(wb, attendance_file, attendance_settings.get("template_name"), date_start_str, date_end_str)
+        return self._save(wb, attendance_file, attendance_settings.get("template_name"), date_start_str, date_end_str, output_dir)
 
     # --- reading ------------------------------------------------------------------------
 
@@ -233,8 +234,12 @@ class DepartmentChecker(BaseProcessor):
             self.formatter.format_worksheet(sheet)
         return wb
 
-    def _save(self, wb: Workbook, attendance_file: str, template_name: Optional[str], start: str, end: str) -> Path:
-        output_dir = self.get_output_dir(attendance_file)
+    def _save(
+        self, wb: Workbook, attendance_file: str, template_name: Optional[str], start: str, end: str,
+        output_dir: Optional[str] = None,
+    ) -> Path:
+        output_dir = self.get_output_dir(attendance_file, output_dir)
+        output_dir.mkdir(parents=True, exist_ok=True)  # as save_target_workbooks does for the other outputs
         period = start if start == end else f"{start} to {end}"
         path = output_dir / f"{period} {template_name or ''} Department Check .xlsx".replace("  ", " ")
         try:

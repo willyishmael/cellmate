@@ -1,0 +1,126 @@
+"""The overtime report check: each row's date, hours and total (warn only)."""
+
+import logging
+from datetime import date, datetime, time
+
+import pytest
+
+from conftest import END, MSC_OVERTIME, START, edit_workbook
+from model.helper.overtime_row_check import parse_clock, parse_hours, payroll_period
+from model.overtime.overtime_extractor import OvertimeExtractor
+
+SAMPLE_WARNINGS = [
+    'Overtime report (sheet "PTM"), row 23, OBI-90090626 KARYAWAN 09, 2026-12-02: '
+    "18:00 to 22:00 is 4 hours, but column J says 3(X2)",
+    'Overtime report (sheet "PTM"), row 25, OBI-9100223 KARYAWAN 10, 2026-12-04: '
+    "total in column K is 4, but 3(X2) makes 6",
+    'Overtime report (sheet "PTM"), row 27, OBI-91120325 KARYAWAN 12, 2026-12-05: '
+    "total in column K is 0, but 3 makes 3",
+    'Overtime report (sheet "PTM"), row 30, OBI-91130625 KARYAWAN 13: '
+    "date 2026-12-26 is outside the payroll period 2026-11-26 to 2026-12-25, so it was skipped",
+]
+ROW_21 = 'Overtime report (sheet "PTM"), row 21, OBI-90080825 KARYAWAN 08'  # 3 Dec, SIANG 18:00-22:00, 4(X2), 8
+
+
+@pytest.fixture
+def warnings(caplog):
+    caplog.set_level(logging.WARNING, logger="model.base_processor")
+    return lambda: [r.getMessage() for r in caplog.records if r.name == "model.base_processor"]
+
+
+def extract(workdir, start=START, end=END):
+    OvertimeExtractor().extract(MSC_OVERTIME, start, end, str(workdir / "overtime_msc.xlsx"))
+
+
+def set_row_21(workdir, **cells):
+    """Change KARYAWAN 08's row (PTM row 21): date F, start H, finish I, hours J, total K."""
+    columns = {"date": "F", "start": "H", "finish": "I", "hours": "J", "total": "K"}
+    def edit(wb):
+        for key, value in cells.items():
+            wb["PTM"][f"{columns[key]}21"] = value
+    edit_workbook(workdir / "overtime_msc.xlsx", edit)
+
+
+# --- the sample report --------------------------------------------------------------------
+
+
+def test_sample_report_warnings(workdir, warnings):
+    extract(workdir)
+    assert warnings() == SAMPLE_WARNINGS
+
+
+def test_one_day_run_checks_the_whole_report(workdir, warnings):
+    """Only 3 Dec is extracted, but every row is checked, and the period's other days aren't flagged."""
+    extract(workdir, "2026-12-03", "2026-12-03")
+    assert warnings() == SAMPLE_WARNINGS
+
+
+# --- planted rows ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("cells", [
+    {"start": time(22, 0), "finish": time(2, 0), "hours": "4(X2)", "total": 8},   # past midnight
+    {"start": time(18, 0), "finish": time(21, 30), "hours": "3,5(X2)", "total": 7},  # minutes
+    {"start": "18:00", "finish": "22:00", "hours": "4 (x2)", "total": 8},         # times typed as text
+    {"hours": "4(X1)", "total": 4, "finish": time(22, 0)},
+    {"hours": 4, "total": 4},                                                     # a number, no multiplier
+])
+def test_rows_that_add_up_give_no_warning(workdir, warnings, cells):
+    set_row_21(workdir, **cells)
+    extract(workdir)
+    assert not [w for w in warnings() if w.startswith(ROW_21)]
+
+
+@pytest.mark.parametrize("cells, message", [
+    ({"start": time(22, 0), "finish": time(1, 0), "hours": "4(X2)"},
+     ", 2026-12-03: 22:00 to 01:00 is 3 hours, but column J says 4(X2)"),
+    ({"hours": "4(X2)", "total": 4}, ", 2026-12-03: total in column K is 4, but 4(X2) makes 8"),
+    ({"hours": "4 jam"}, ', 2026-12-03: "4 jam" in column J can\'t be read as hours'),
+    ({"finish": "jam 10"}, ', 2026-12-03: the time "jam 10" in column I can\'t be read'),
+    ({"total": "delapan"}, ', 2026-12-03: the total "delapan" in column K can\'t be read'),
+    ({"date": None}, ": no date in column F"),
+    ({"date": "tgl 3"}, ': the date "tgl 3" in column F can\'t be read'),
+    ({"date": datetime(2026, 11, 25)},
+     ": date 2026-11-25 is outside the payroll period 2026-11-26 to 2026-12-25, so it was skipped"),
+])
+def test_rows_that_dont_add_up_are_reported(workdir, warnings, cells, message):
+    set_row_21(workdir, **cells)
+    extract(workdir)
+    assert ROW_21 + message in warnings()
+
+
+def test_warnings_dont_stop_the_run(workdir, warnings):
+    set_row_21(workdir, hours="4 jam", date=None)
+    extract(workdir)
+    assert sorted(f.name for f in workdir.glob("* Overtime .xlsx"))  # still saved
+
+
+# --- the parts ------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("text, parsed", [
+    ("4(X2)", (4, 2)), ("4 (x2)", (4, 2)), ("4(X1)", (4, 1)), ("4", (4, 1)), (4, (4, 1)),
+    ("3,5(X2)", (3.5, 2)), ("3.5 ( X 2 )", (3.5, 2)), ("2(X1,5)", (2, 1.5)),
+    ("4 jam", None), ("X2", None), ("", None), (True, None),
+])
+def test_parse_hours(text, parsed):
+    assert parse_hours(text) == parsed
+
+
+@pytest.mark.parametrize("value, hours", [
+    (time(18, 30), 18.5), (datetime(2026, 12, 3, 6, 0), 6), ("18:30", 18.5), ("18.30", 18.5),
+    (0.75, 18), ("25:00", None), ("jam 10", None),
+])
+def test_parse_clock(value, hours):
+    assert parse_clock(value) == hours
+
+
+@pytest.mark.parametrize("start, end, period", [
+    ("2026-12-10", "2026-12-10", (date(2026, 11, 26), date(2026, 12, 25))),
+    ("2026-11-26", "2026-12-25", (date(2026, 11, 26), date(2026, 12, 25))),
+    ("2026-12-26", "2026-12-26", (date(2026, 12, 26), date(2027, 1, 25))),
+    ("2027-01-05", "2027-01-05", (date(2026, 12, 26), date(2027, 1, 25))),
+    ("2026-12-20", "2026-12-27", (date(2026, 11, 26), date(2027, 1, 25))),  # spans two periods
+])
+def test_payroll_period(start, end, period):
+    assert payroll_period(start, end) == period

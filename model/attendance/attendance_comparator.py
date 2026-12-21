@@ -31,6 +31,7 @@ class AttendanceComparator(BaseProcessor):
         attendance_file: str,
         hris_file: str,
         hris_settings: Optional[dict] = None,
+        output_dir: Optional[str] = None,
     ) -> None:
         """Run the comparison process with given settings and files."""
         logger.info("Starting comparison process...")
@@ -44,7 +45,7 @@ class AttendanceComparator(BaseProcessor):
         hris = self.apply_hris_settings(hris_settings or DEFAULT_HRIS_SETTINGS[HRIS_ATTENDANCE], HRIS_ATTENDANCE)
         source_wb = self.load_source_wb(attendance_file)
         hris_wb = self.load_hris_wb(hris_file)
-        output_dir = self.get_output_dir(attendance_file)
+        output_dir = self.get_output_dir(attendance_file, output_dir)
         source_ws = self.get_source_sheets(source_wb, attendance_settings.sheet_names)
         hris_ws = self.get_hris_source_sheets(hris_wb)
         

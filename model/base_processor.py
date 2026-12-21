@@ -6,6 +6,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 from model.data_class.settings import AttendanceSettings, HrisSettings, OvertimeOptDrvSettings, OvertimeSettings
 from model.helper.date_utils import format_date, try_parse_date
+from model.helper.overtime_row_check import check_overtime_row, payroll_period
 
 logger = logging.getLogger(__name__)
 
@@ -131,9 +132,9 @@ class BaseProcessor:
         hris_wb = load_workbook(path, data_only=True)
         return hris_wb
 
-    def get_output_dir(self, file_path: str) -> Path:
-        """Return directory where output files should be saved."""
-        return Path(file_path).parent
+    def get_output_dir(self, file_path: str, output_dir: str | None = None) -> Path:
+        """Where output files are saved: the chosen folder, or next to the report when none is given."""
+        return Path(output_dir) if output_dir else Path(file_path).parent
 
     def get_source_sheets(self, source_wb: Workbook, sheet_names: list[str]) -> list[Worksheet]:
         """Return sheet objects based on settings.sheet_names."""
@@ -251,14 +252,19 @@ class BaseProcessor:
                 )
         return blocks
 
-    def warn_row_outside_period(
-        self, ws: Worksheet, row: int, employee: str, row_date: date, date_start_str: str, date_end_str: str
+    def check_overtime_row(
+        self, ws: Worksheet, row: int, settings: OvertimeSettings, employee: str,
+        date_start_str: str, date_end_str: str,
     ) -> None:
-        """Log a warning for an overtime report row dated outside the period (e.g. a wrong month or year)."""
-        logger.warning(
-            'Overtime report (sheet "%s"), row %s, %s: date %s is outside the period %s to %s, so it was skipped',
-            ws.title, row, employee or "no ID", row_date.isoformat(), date_start_str, date_end_str,
-        )
+        """Warn about a filled-in overtime row whose date, hours or total is wrong (warn only).
+
+        Every row of the report is checked, whatever dates are selected: the date
+        against the payroll period (26th to 25th), the hours against the start and
+        finish times, and the total against the hours times the multiplier.
+        """
+        period = payroll_period(date_start_str, date_end_str)
+        for message in check_overtime_row(ws, row, settings, employee, date_start_str, period):
+            logger.warning(message)
 
     def warn_header_dates(self, ws: Worksheet, header_row: int, first_col: int, date_start_str: str) -> None:
         """Log a warning for each cell in a report's date row that isn't a date or doesn't follow on.

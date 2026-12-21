@@ -1,0 +1,169 @@
+"""Checks on one row of the overtime report: its date, its hours and its total.
+
+The report is typed by hand, so each check only reports; nothing is changed.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date, datetime, time, timedelta
+
+from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.worksheet import Worksheet
+
+from model.data_class.settings import OvertimeSettings
+from model.helper.date_utils import format_date, try_parse_date
+
+TOLERANCE = 0.01  # hours
+
+# "4", "4(X2)", "3,5 (x2)", "3.5(X1)"
+_HOURS = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(?:\(\s*[xX]\s*(\d+(?:[.,]\d+)?)\s*\))?$")
+_CLOCK = re.compile(r"^(\d{1,2})[:.](\d{2})(?::\d{2})?$")
+
+
+def payroll_period(date_start_str: str, date_end_str: str) -> tuple[date, date]:
+    """The payroll period (26th to 25th) holding the selected dates; two or more if they span a boundary."""
+    start = try_parse_date(date_start_str)
+    end = try_parse_date(date_end_str) or start
+    if start.day >= 26:
+        first = start.replace(day=26)
+    else:
+        first = (start.replace(day=1) - timedelta(days=1)).replace(day=26)
+    if end.day <= 25:
+        last = end.replace(day=25)
+    else:
+        last = (end.replace(day=28) + timedelta(days=4)).replace(day=25)
+    return first, last
+
+
+def parse_hours(value) -> tuple[float, float] | None:
+    """Column J as (hours, multiplier): "4(X2)" -> (4, 2); "4" or 4 -> (4, 1). None if it can't be read."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value), 1.0
+    match = _HOURS.match(str(value).strip())
+    if not match:
+        return None
+    hours = float(match.group(1).replace(",", "."))
+    multiplier = float(match.group(2).replace(",", ".")) if match.group(2) else 1.0
+    return hours, multiplier
+
+
+def parse_clock(value) -> float | None:
+    """A start or finish time as hours after midnight (18:30 -> 18.5). None if it can't be read."""
+    if isinstance(value, datetime):
+        value = value.time()
+    if isinstance(value, time):
+        return value.hour + value.minute / 60 + value.second / 3600
+    if isinstance(value, timedelta):
+        return value.total_seconds() / 3600 % 24
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value < 1:
+        return value * 24  # Excel stores a time as a fraction of a day
+    match = _CLOCK.match(str(value).strip())
+    if match and int(match.group(1)) < 24 and int(match.group(2)) < 60:
+        return int(match.group(1)) + int(match.group(2)) / 60
+    return None
+
+
+def _empty(value) -> bool:
+    return value is None or str(value).strip() == ""
+
+
+def _number(value) -> float | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    try:
+        return float(str(value).strip().replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _clock_text(hours: float) -> str:
+    minutes = round(hours * 60)
+    return f"{minutes // 60 % 24:02d}:{minutes % 60:02d}"
+
+
+def _show(value) -> str:
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value).strip()
+
+
+def check_overtime_row(
+    ws: Worksheet,
+    row: int,
+    settings: OvertimeSettings,
+    employee: str,
+    date_start_str: str,
+    period: tuple[date, date],
+) -> list[str]:
+    """Problems with a filled-in overtime row, as messages for the log. Blank rows give none."""
+    cell = lambda col: ws.cell(row=row, column=col).value
+    raw_date = cell(settings.date_col)
+    shift = cell(settings.shift_col)
+    start = cell(settings.ovt_start_col)
+    finish = cell(settings.ovt_end_col)
+    hours_text = cell(settings.ovt_hour_col)
+    total = cell(settings.ovt_col)
+    if not (shift or total or hours_text):  # the same "filled-in" as Extract and Compare use
+        return []
+
+    where = f'Overtime report (sheet "{ws.title}"), row {row}, {employee or "no ID"}'
+    problems = []
+    letter = get_column_letter
+
+    # 1. The date, inside the payroll period
+    row_date = None
+    if _empty(raw_date):
+        problems.append(f"{where}: no date in column {letter(settings.date_col)}")
+    else:
+        try:
+            row_date = try_parse_date(format_date(raw_date, date_start_str))
+        except Exception:
+            row_date = None
+        if row_date is None:
+            problems.append(f'{where}: the date "{_show(raw_date)}" in column {letter(settings.date_col)} can\'t be read')
+        elif not (period[0] <= row_date <= period[1]):
+            problems.append(
+                f"{where}: date {row_date.isoformat()} is outside the payroll period "
+                f"{period[0].isoformat()} to {period[1].isoformat()}, so it was skipped"
+            )
+    if row_date is not None:
+        where = f"{where}, {row_date.isoformat()}"
+
+    # Column J: hours and multiplier
+    parsed = None
+    if not _empty(hours_text):
+        parsed = parse_hours(hours_text)
+        if parsed is None:
+            problems.append(f'{where}: "{_show(hours_text)}" in column {letter(settings.ovt_hour_col)} can\'t be read as hours')
+
+    # 2. Hours = finish - start (past midnight when the finish is earlier)
+    if parsed and not _empty(start) and not _empty(finish):
+        begin, end = parse_clock(start), parse_clock(finish)
+        if begin is None or end is None:
+            bad, col = (start, settings.ovt_start_col) if begin is None else (finish, settings.ovt_end_col)
+            problems.append(f'{where}: the time "{_show(bad)}" in column {letter(col)} can\'t be read')
+        else:
+            worked = end - begin if end >= begin else end + 24 - begin
+            if abs(worked - parsed[0]) > TOLERANCE:
+                problems.append(
+                    f"{where}: {_clock_text(begin)} to {_clock_text(end)} is {_show(round(worked, 2))} hours, "
+                    f"but column {letter(settings.ovt_hour_col)} says {_show(hours_text)}"
+                )
+
+    # 3. Total = hours x multiplier
+    if parsed and not _empty(total):
+        value = _number(total)
+        expected = parsed[0] * parsed[1]
+        if value is None:
+            problems.append(f'{where}: the total "{_show(total)}" in column {letter(settings.ovt_col)} can\'t be read')
+        elif abs(value - expected) > TOLERANCE:
+            problems.append(
+                f"{where}: total in column {letter(settings.ovt_col)} is {_show(value)}, "
+                f"but {_show(hours_text)} makes {_show(round(expected, 2))}"
+            )
+    return problems

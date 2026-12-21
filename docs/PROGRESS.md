@@ -52,10 +52,12 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Tests with planted cases
 
 ## PR 8: Overtime check and save location
-- [ ] Parse the overtime hours multiplier (`4(X2)`, `4(X1)`, `4`)
-- [ ] Flag rows where hours don't match finish minus start, or total doesn't match hours × multiplier
-- [ ] Add the save location setting on the App Info tab and use it when saving
-- [ ] Add tests
+- [x] Overtime check on every row: date inside the payroll period (26th to 25th), hours against finish − start, total against hours × multiplier, warned in the log
+- [x] Save location setting on the App Info tab, stored in settings.json
+- [x] Use the save location for every output (Extract, Compare, Department Check)
+- [x] Tests
+- [x] Period dropdown shows the year ("November to December 2026")
+- [x] CI: install the Qt libraries on the Linux runner so the Tests check passes
 
 ## PR 9: Housekeeping
 - [ ] Update the build commands in README.md and `.github/copilot-instructions.md`
