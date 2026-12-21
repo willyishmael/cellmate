@@ -7,7 +7,7 @@ from model.helper.app_settings import ASK, FOLDER
 
 
 def choose_output_dir(parent: QWidget, report_file: str) -> tuple[bool, str | None]:
-    """Where this run saves its output, from the App Info setting.
+    """Where this run saves its output, from the setting on the Settings tab.
 
     Returns (go ahead, folder). The folder is None for "next to the manual report".
     Asking each time opens a folder dialog; Cancel, or a fixed folder that no longer
@@ -19,7 +19,7 @@ def choose_output_dir(parent: QWidget, report_file: str) -> tuple[bool, str | No
         if folder and Path(folder).is_dir():
             return True, folder
         reason = f'The save folder "{folder}" doesn\'t exist.' if folder else "No save folder is chosen."
-        QMessageBox.warning(parent, "Warning", f"{reason}\n\nChoose another one on the App Info tab.")
+        QMessageBox.warning(parent, "Warning", f"{reason}\n\nChoose another one on the Settings tab.")
         return False, None
 
     if mode == ASK:

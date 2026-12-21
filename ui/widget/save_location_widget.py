@@ -1,9 +1,10 @@
 from PySide6.QtWidgets import (
-    QButtonGroup, QFileDialog, QHBoxLayout, QLabel, QPushButton, QRadioButton, QVBoxLayout, QWidget,
+    QButtonGroup, QFileDialog, QHBoxLayout, QPushButton, QRadioButton, QVBoxLayout, QWidget,
 )
 
 from model.helper import app_settings
 from model.helper.app_settings import ASK, FOLDER, NEXT_TO_REPORT
+from ui.widget.card import PathLabel, label
 
 
 class SaveLocationWidget(QWidget):
@@ -15,7 +16,11 @@ class SaveLocationWidget(QWidget):
     LABELS = {
         NEXT_TO_REPORT: "Next to the manual report",
         ASK: "Ask each time",
-        FOLDER: "This folder:",
+        FOLDER: "This folder",
+    }
+    HINTS = {
+        NEXT_TO_REPORT: "The same folder as the report you loaded.",
+        ASK: "A folder dialog opens before each run.",
     }
 
     def __init__(self, parent=None):
@@ -24,29 +29,24 @@ class SaveLocationWidget(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(4)
 
-        title = QLabel("<b>Where output files are saved</b>")
-        title.setStyleSheet("font-size: 13px;")
-        layout.addWidget(title)
-
         self.group = QButtonGroup(self)
         self.buttons: dict[str, QRadioButton] = {}
         for mode, text in self.LABELS.items():
             button = QRadioButton(text)
             self.group.addButton(button)
             self.buttons[mode] = button
+            layout.addWidget(button)
+            row = QHBoxLayout()
+            row.setContentsMargins(24, 0, 0, 6)
             if mode == FOLDER:
-                row = QHBoxLayout()
-                row.setContentsMargins(0, 0, 0, 0)
-                row.addWidget(button)
-                self.folder_label = QLabel()
-                row.addWidget(self.folder_label)
+                self.folder_label = PathLabel()
+                row.addWidget(self.folder_label, 1)
                 self.btn_browse = QPushButton("Browse...")
                 self.btn_browse.clicked.connect(self._browse)
                 row.addWidget(self.btn_browse)
-                row.addStretch(1)
-                layout.addLayout(row)
             else:
-                layout.addWidget(button)
+                row.addWidget(label(self.HINTS[mode], "Muted", wrap=True))
+            layout.addLayout(row)
 
         self.mode, self.folder = app_settings.get_save_location()
         self._show()
@@ -54,7 +54,7 @@ class SaveLocationWidget(QWidget):
 
     def _show(self) -> None:
         self.buttons[self.mode].setChecked(True)
-        self.folder_label.setText(self.folder or "(none chosen)")
+        self.folder_label.set_path(self.folder or "No folder chosen")
 
     def _on_choice(self, button) -> None:
         mode = next(m for m, b in self.buttons.items() if b is button)

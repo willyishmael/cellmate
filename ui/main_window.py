@@ -9,7 +9,7 @@ from ui.page.overtime_page import OvertimePage
 from ui.page.overtime_optdrv_page import OvertimeOptDrvPage
 from ui.page.department_check_page import DepartmentCheckPage
 from ui.page.template_page import TemplatePage
-from ui.page.app_info_page import AppInfoPage
+from ui.page.settings_page import SettingsPage
 from view_model.template_view_model import TemplateViewModel
 
 class MainWindow(QMainWindow):
@@ -28,14 +28,14 @@ class MainWindow(QMainWindow):
         self.overtime_optdrv_page = OvertimeOptDrvPage(self.template_vm)
         self.department_check_page = DepartmentCheckPage(self.template_vm)
         self.templates_page = TemplatePage(self.template_vm)
-        self.app_info_page = AppInfoPage()
+        self.settings_page = SettingsPage()
 
         self.stacked.addWidget(self.attendance_page)  # index 0
         self.stacked.addWidget(self.overtime_page)    # index 1
         self.stacked.addWidget(self.overtime_optdrv_page)    # index 2
         self.stacked.addWidget(self.department_check_page)  # index 3
         self.stacked.addWidget(self.templates_page)   # index 4
-        self.stacked.addWidget(self.app_info_page)    # index 5
+        self.stacked.addWidget(self.settings_page)    # index 5
 
         # Replace navigation layout with QTabWidget
         self.tabs = QTabWidget()
@@ -44,7 +44,7 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.overtime_optdrv_page, "Overtime OPTDRV")
         self.tabs.addTab(self.department_check_page, "Department Check")
         self.tabs.addTab(self.templates_page, "Templates")
-        self.tabs.addTab(self.app_info_page, "App Info")
+        self.tabs.addTab(self.settings_page, "Settings")
 
         # Set up the main layout
         main_layout = QVBoxLayout()

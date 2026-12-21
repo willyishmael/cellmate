@@ -75,7 +75,7 @@ def test_missing_fixed_folder_stops_the_run(appdata, dialogs, tmp_path):
     app_settings.set_save_location(FOLDER, str(tmp_path / "unplugged"))
     assert output_folder.choose_output_dir(None, str(tmp_path / "report.xlsx")) == (False, None)
     assert "doesn't exist" in dialogs["warnings"][0]
-    assert "App Info" in dialogs["warnings"][0]
+    assert "Settings tab" in dialogs["warnings"][0]
 
 
 def test_ask_each_time(appdata, dialogs, tmp_path):
