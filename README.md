@@ -126,22 +126,7 @@ python main.py
 
 ## Building Executables
 
-See [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md) for detailed PyInstaller commands:
-
-- **macOS**: Build `.app` bundle or `.dmg` installer
-- **Windows**: Build `.exe` (one-dir or one-file)
-
-Quick commands:
-
-**macOS:**
-```bash
-pyinstaller --noconfirm --windowed --name Cellmate --add-data "data/templates.json:data" --collect-all PySide6 main.py
-```
-
-**Windows:**
-```bash
-pyinstaller --noconfirm --windowed --name Cellmate --add-data "data\\templates.json;data" --collect-all PySide6 main.py
-```
+Build on the OS you are building for: the `.app` (or a `.dmg`) on macOS, the `.exe` on Windows. The PyInstaller commands are in [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md).
 
 ---
 

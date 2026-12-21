@@ -47,19 +47,8 @@ python main.py
 Entry point: [main.py](main.py) calls `ensure_templates_json()` then shows [ui/main_window.py](ui/main_window.py).
 
 ### Building Executables
-See [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md). **Critical**: Build on target OS (no cross-compilation).
-
-**Windows**:
-```bash
-pyinstaller --noconfirm --windowed --name Cellmate --add-data "data\\templates.json;data" --collect-all PySide6 main.py
-```
-Output: `dist\Cellmate\Cellmate.exe` (one-directory mode preferred for PySide6)
-
-**macOS**:
-```bash
-pyinstaller --noconfirm --windowed --name Cellmate --add-data "data/templates.json:data" --collect-all PySide6 main.py
-```
-Output: `dist/Cellmate.app`
+The PyInstaller commands are in [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md). **Critical**: build on the target OS (no cross-compilation).
+- Output: `dist\Cellmate\Cellmate.exe` on Windows (one-directory mode), `dist/Cellmate.app` on macOS.
 
 If runtime crashes with "No module named X", add `--hidden-import=X`.
 

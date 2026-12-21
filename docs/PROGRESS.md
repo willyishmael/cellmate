@@ -60,7 +60,9 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] CI: install the Qt libraries on the Linux runner so the Tests check passes
 
 ## PR 9: Housekeeping
-- [ ] Update the build commands in README.md and `.github/copilot-instructions.md`
+- [x] Build commands: README.md and `copilot-instructions.md` link to BUILD_INSTRUCTIONS.md; its old `--collect-all PySide6` lines match the main commands
+- [ ] Wrong or missing facts in README.md and `copilot-instructions.md`: OPTDRV, Department Check, requirements, tests, project tree
+- [ ] Checks: every command, file and link in the three docs matches the repo
 
 ## PR 10: Templates and Settings tabs
 - [x] Shared card pieces and the Settings tab (renamed from App Info)

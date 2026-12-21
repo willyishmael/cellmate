@@ -180,7 +180,27 @@ Approved by William on 2026-12-20, as one PR.
 - The GitHub Tests check fails on Linux because the Qt widget tests need graphics libraries the runner doesn't have (libEGL). The workflow installs them and runs Qt offscreen. No app or test changes.
 
 ## PR 9: Housekeeping
-- Update the build commands in README.md and `.github/copilot-instructions.md` to match BUILD_INSTRUCTIONS.md.
+
+Approved by William on 2026-12-21.
+
+- Why: the quick build commands in README.md and `.github/copilot-instructions.md` are out of date. They use `--collect-all PySide6` (about 500 MB of unused Qt) and leave out the icon and the dropdown arrow images the settings form uses. Some other lines in these two files are also wrong. Docs only; the app doesn't change.
+
+### Build commands
+- README.md and `copilot-instructions.md`: replace the quick commands with a link to BUILD_INSTRUCTIONS.md, so there is only one copy of the commands to keep up to date.
+- BUILD_INSTRUCTIONS.md: the Code Signing example and the Notes still use `--collect-all PySide6`. Change them to match the main commands.
+
+### Wrong or missing facts (README.md and `copilot-instructions.md`)
+- OPTDRV is Operator & Driver overtime, not "optional drive".
+- Add the Department Check: features, the tab, and the project tree.
+- Requirements: list what `requirements.txt` holds (PySide6, openpyxl, PyInstaller, pytest). Drop pandas, which isn't used.
+- Add how to run the tests: `pytest`, and `pytest --update-expected` after an intended output change.
+- README project tree: add `department_check/` and the other view models.
+
+### Not changed
+- The build commands themselves, the app, and the tests.
+
+### Checks
+- Every command, file and link in the three docs matches the repo.
 
 ## PR 10: Templates and Settings tabs
 

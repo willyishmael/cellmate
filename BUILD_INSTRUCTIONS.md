@@ -147,10 +147,7 @@ rmdir /s /q build dist  # Windows
 
 For distribution outside your machine, code-sign the `.app`:
 
-1. Add bundle identifier to the build command:
-   ```bash
-   pyinstaller --noconfirm --windowed --name Cellmate --osx-bundle-identifier com.yourcompany.cellmate --add-data "data/templates.json:data" --add-data "data/arrow_light.svg:data" --add-data "data/arrow_dark.svg:data" --collect-all PySide6 main.py
-   ```
+1. Add a bundle identifier to the macOS build command above, before `main.py`: `--osx-bundle-identifier com.yourcompany.cellmate`
 
 2. Sign the app (requires a developer certificate):
    ```bash
@@ -167,7 +164,7 @@ For distribution outside your machine, code-sign the `.app`:
 ## Notes
 
 - **Data embedding**: `--add-data` bundles `data/templates.json` into the executable so the app can copy it to the user's writable location on first run. `data/arrow_light.svg` and `data/arrow_dark.svg` are the dropdown arrows in the settings form.
-- **PySide6 collection**: `--collect-all PySide6` ensures all Qt libraries are included.
+- **Qt modules**: only QtCore, QtGui and QtWidgets are bundled (see Size Optimization Notes); don't use `--collect-all PySide6`.
 - **No console**: `--windowed` hides the console window (recommended for GUI apps).
 - **Confirm**: `--noconfirm` skips the build confirmation prompt.
 
