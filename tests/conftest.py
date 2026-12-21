@@ -10,6 +10,7 @@ and review the diff of tests/expected/ before committing.
 """
 
 import json
+import os
 import shutil
 from datetime import date, datetime, time
 from pathlib import Path
@@ -189,3 +190,29 @@ def check_expected(request):
             assert outputs[file_name] == rows, f"{file_name} differs from {path.name}"
 
     return check
+
+
+@pytest.fixture(scope="session")
+def qapp():
+    """One Qt application for the widget tests, drawn offscreen (no window, own clipboard)."""
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+    return QApplication.instance() or QApplication([])
+
+
+@pytest.fixture
+def templates_file(tmp_path, monkeypatch):
+    """The app reads and writes tmp_path/templates.json instead of the user's file.
+
+    Returns write(templates) to fill it; it returns the path.
+    """
+    import model.template_model as template_model
+    path = tmp_path / "templates.json"
+    path.write_text("[]")
+    monkeypatch.setattr(template_model, "ensure_templates_json", lambda: path)
+
+    def write(templates: list[dict]) -> Path:
+        path.write_text(json.dumps(templates, indent=2))
+        return path
+
+    return write
