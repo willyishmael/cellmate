@@ -80,6 +80,7 @@ def test_search_filters_the_list(page):
 def test_nothing_selected_shows_a_hint(page):
     assert not page.empty_label.isHidden()
     assert page.btn_edit.isHidden() and page.btn_delete.isHidden()
+    assert page.divider.isHidden()
 
 
 def test_selected_template_shows_its_settings(page):

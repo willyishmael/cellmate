@@ -9,7 +9,7 @@ import sys
 from model.helper.app_data import user_templates_path
 from model.helper.update_checker import compare_versions, fetch_latest_release, DEFAULT_REPO
 from model.version import get_version
-from ui.widget.card import Badge, Card, Columns, PathLabel, apply_card_style, label, page_header, scroll
+from ui.widget.card import PAGE_MARGINS, Badge, Card, Columns, PathLabel, apply_card_style, label, page_header, scroll
 from ui.widget.save_location_widget import SaveLocationWidget
 
 logger = logging.getLogger(__name__)
@@ -29,7 +29,7 @@ class SettingsPage(QWidget):
         self._checked_on_show = False
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setContentsMargins(*PAGE_MARGINS)
         layout.setSpacing(14)
         header, _ = page_header("Settings", "Where files are saved, your templates file, and app info.")
         layout.addLayout(header)

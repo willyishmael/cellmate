@@ -9,6 +9,8 @@ from view_model.template_view_model import TemplateViewModel
 class OvertimePage(BasePage):
     template_type = "overtime"
     hris_template_type = HRIS_OVERTIME
+    page_title = "Overtime"
+    page_subtitle = "Split the overtime report by company, or compare it with HRIS. Every row is checked."
     manual_label = "Overtime"
     hris_label = "HRIS Overtime"
     field_configs = {

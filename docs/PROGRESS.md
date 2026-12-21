@@ -66,3 +66,8 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Shared card pieces and the Settings tab (renamed from App Info)
 - [x] Templates tab: grouped list, search, duplicate marks, readable detail card; Save no longer stores template_name
 - [x] Tests, and light/dark checks at full and half width
+
+## PR 11: Work tabs in cards
+- [x] Attendance, Overtime and OPTDRV Overtime in cards, solid drop boxes, smaller margins on all tabs; Templates empty card fix
+- [ ] Department Check in cards
+- [ ] Checks: tests, light/dark renders at full and half width, Extract and Compare from the new buttons

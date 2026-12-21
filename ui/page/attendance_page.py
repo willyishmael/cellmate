@@ -9,6 +9,8 @@ from view_model.template_view_model import TemplateViewModel
 class AttendancePage(BasePage):
     template_type = "attendance"
     hris_template_type = HRIS_ATTENDANCE
+    page_title = "Attendance"
+    page_subtitle = "Split the attendance report by company, or compare it with HRIS."
     manual_label = "Attendance"
     hris_label = "HRIS Attendance"
     field_configs = {

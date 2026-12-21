@@ -34,6 +34,17 @@ def muted() -> str:
     return f"rgba({c.red()}, {c.green()}, {c.blue()}, 0.55)"
 
 
+def line() -> str:
+    """The grey of input field borders, also used for the file drop boxes."""
+    c = QApplication.palette().color(QPalette.WindowText)
+    return f"rgba({c.red()}, {c.green()}, {c.blue()}, {0.28 if is_dark() else 0.22})"
+
+
+def accent() -> str:
+    """The system accent colour (e.g. red), as when the window is active."""
+    return QApplication.palette().color(QPalette.Active, QPalette.Accent).name()
+
+
 def tone(name: str) -> str:
     """A status colour: "ok", "warn", "ahead", "error" or "muted"."""
     if name == "muted":
