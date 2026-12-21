@@ -74,3 +74,14 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Attendance, Overtime and OPTDRV Overtime in cards, solid drop boxes, smaller margins on all tabs; Templates empty card fix
 - [x] Department Check in cards; its own empty-log text
 - [x] Checks: tests, light/dark renders at full and half width, Extract and Compare from the new buttons
+
+## PR 12: Installer and release builds
+- [x] Windows installer: Inno Setup script, a build script, and a workflow that builds it on GitHub
+- [ ] macOS DMG with an Applications shortcut, built on GitHub too
+- [ ] Version tags: check the tag matches the version, run the tests, make a draft release with both files
+- [ ] Docs: installing and updating in README.md, releasing and local builds in BUILD_INSTRUCTIONS.md
+- [ ] Checks: a test build on GitHub; William's Windows install, update and uninstall; the macOS DMG
+
+## PR 13: Update now
+- [ ] Update now on the Settings tab (Windows)
+- [ ] Tests, and William's Windows update check
