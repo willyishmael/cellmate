@@ -283,9 +283,15 @@ class BasePage(QWidget):
         settings.update(self.form_field_group.get_field_values())
         settings.update(self.multi_text_field_group.get_field_values())
         settings.update(self.extra_settings())
+        return settings
 
-        template = self.templates[self.current_template_index] if self.current_template_index is not None else None
-        settings["template_name"] = template.name if template else ""
+    def run_settings(self) -> dict:
+        """The form values plus the selected template's name, which goes into the output
+        file names. Not saved in the template. {} after showing a warning."""
+        settings = self.collect_settings_from_fields()
+        if settings:
+            template = self.templates[self.current_template_index] if self.current_template_index is not None else None
+            settings["template_name"] = template.name if template else ""
         return settings
 
     # --- Extract and Compare ----------------------------------------------------------
@@ -304,7 +310,7 @@ class BasePage(QWidget):
         return True
 
     def on_extract(self):
-        settings = self.collect_settings_from_fields()
+        settings = self.run_settings()
         if settings == {}:
             return
         if not self._check_slots([self.manual_slot]):
@@ -319,7 +325,7 @@ class BasePage(QWidget):
         )
 
     def on_compare(self):
-        settings = self.collect_settings_from_fields()
+        settings = self.run_settings()
         if settings == {}:
             return
         if not self._check_slots([self.manual_slot, self.hris_slot]):

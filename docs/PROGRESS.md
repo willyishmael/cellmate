@@ -64,5 +64,5 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 
 ## PR 10: Templates and Settings tabs
 - [x] Shared card pieces and the Settings tab (renamed from App Info)
-- [ ] Templates tab: grouped list, search, duplicate marks, readable detail card
+- [x] Templates tab: grouped list, search, duplicate marks, readable detail card; Save no longer stores template_name
 - [ ] Tests, and light/dark checks at full and half width

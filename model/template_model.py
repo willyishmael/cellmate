@@ -3,6 +3,10 @@ from typing import List, Dict, Any
 
 from model.helper.app_data import ensure_templates_json
 
+# Old templates store the template selected when they were saved; never used, so dropped on load
+DROPPED_SETTINGS = {"template_name"}
+
+
 class Template:
     def __init__(self, name: str, template_type: str, settings: Dict[str, Any]):
         self.name = name
@@ -14,7 +18,7 @@ class Template:
         return Template(
             name=data.get('name', ''),
             template_type=data.get('template_type', ''),
-            settings=data.get('settings', {})
+            settings={k: v for k, v in (data.get('settings') or {}).items() if k not in DROPPED_SETTINGS}
         )
 
     def to_dict(self) -> Dict[str, Any]:

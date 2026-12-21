@@ -65,6 +65,11 @@ def _style_sheet() -> str:
     {p} QPushButton:disabled {{ color: {theme.muted()}; }}
     {p} QPushButton#Danger {{ color: {theme.tone("error")}; }}
     {p} QScrollArea, {p} QScrollArea > QWidget > QWidget {{ background: transparent; border: none; }}
+    {p} QTreeWidget {{ background: transparent; border: none; outline: none; show-decoration-selected: 0; }}
+    {p} QTreeWidget::item {{ padding: 5px 4px; border-radius: 6px; }}
+    {p} QTreeWidget::item:hover {{ background: {subtle}; }}
+    {p} QTreeWidget::item:selected {{ background: {_rgba(0.10)}; color: {text}; }}
+    {p} QTreeWidget::branch, {p} QTreeWidget::branch:selected {{ background: transparent; }}
     """
 
 

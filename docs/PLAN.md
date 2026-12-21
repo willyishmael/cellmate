@@ -210,8 +210,14 @@ Approved by William on 2026-12-21.
 - The Key features and Tips lists are removed; the one-line description replaces them.
 - "App Info" becomes "Settings" in messages (e.g. a missing save folder) and in README.md.
 
+### Stored template name
+- Added at William's request on 2026-12-21.
+- Saving a template also stored a hidden `template_name` setting: the template selected when Save was clicked, so some are wrong (e.g. PROD kws overtime holds "PLANT kws"). It is never used: each run replaces it with the selected template's name, which goes into the output file names.
+- Save no longer stores it. Copies already in a templates file (the user's, an imported one, or the bundled one) are dropped when it is loaded, and leave the file the next time it is saved.
+- Output file names don't change.
+
 ### Not changed
-- How templates are stored and used, and the work tabs.
+- How templates are used, and the work tabs (apart from Save above).
 - Editing a template in a form instead of JSON: possible later PR.
 
 ### Tests

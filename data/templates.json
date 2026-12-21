@@ -16,8 +16,7 @@
       "row_counter_column": "1",
       "sheet_names": "26 NOV - 25 DES 2025",
       "ignore_list": "OBI-1072322, OBI-29771024",
-      "time_off_only": false,
-      "template_name": "PLANT kws"
+      "time_off_only": false
     }
   },
   {
@@ -37,8 +36,7 @@
       "row_counter_column": "3",
       "sheet_names": "Format Baru",
       "ignore_list": "",
-      "time_off_only": false,
-      "template_name": "GA kws"
+      "time_off_only": false
     }
   },
   {
@@ -88,8 +86,7 @@
       "row_counter_column": "1",
       "sheet_names": "NOV - DES 2025",
       "ignore_list": "OBI-2004923",
-      "time_off_only": false,
-      "template_name": "LOG kws"
+      "time_off_only": false
     }
   },
   {
@@ -109,8 +106,7 @@
       "row_counter_column": "1",
       "sheet_names": "SUPPORT",
       "ignore_list": "OBI-0020120, OBI-0030120, OBI-1759423, OBI-5590621",
-      "time_off_only": false,
-      "template_name": "SUP kws"
+      "time_off_only": false
     }
   },
   {
@@ -130,8 +126,7 @@
       "row_counter_column": "1",
       "sheet_names": "MSC",
       "ignore_list": "OBI-24360124",
-      "time_off_only": false,
-      "template_name": "MSC kws"
+      "time_off_only": false
     }
   },
   {
@@ -196,8 +191,7 @@
       "row_counter_column": "1",
       "sheet_names": "ABSEN PENGAWAS & CHEKER",
       "ignore_list": "",
-      "time_off_only": false,
-      "template_name": "PROD kws"
+      "time_off_only": false
     }
   },
   {
@@ -217,8 +211,7 @@
       "row_counter_column": "1",
       "sheet_names": "OPERATOR RENTAL DAN PRO, DRIVER RENTAL DAN PRO",
       "ignore_list": "",
-      "time_off_only": true,
-      "template_name": "PROD kws"
+      "time_off_only": true
     }
   },
   {
@@ -243,7 +236,6 @@
     "name": "PROD kws",
     "template_type": "overtime",
     "settings": {
-      "template_name": "PLANT kws",
       "company_codes": {
         "PM": false,
         "PTM": true,
@@ -272,15 +264,13 @@
       "row_counter_column": "1",
       "sheet_names": "Absen 26 Oct -25 Nov 2025",
       "ignore_list": "OBI-31740225, OBI-31750225",
-      "time_off_only": false,
-      "template_name": "MPE kws"
+      "time_off_only": false
     }
   },
   {
     "name": "MPE kws",
     "template_type": "overtime",
     "settings": {
-      "template_name": "LOG kws",
       "company_codes": {
         "PM": true,
         "PTM": true,
@@ -309,8 +299,7 @@
       "row_counter_column": "1",
       "sheet_names": "HSSE",
       "ignore_list": "OBI-24390124, OBI-24800124, OBI-5950721",
-      "time_off_only": false,
-      "template_name": ""
+      "time_off_only": false
     }
   },
   {
