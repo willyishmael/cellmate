@@ -98,7 +98,7 @@ pip install openpyxl PySide6
 python main.py
 ```
 
-A window titled "Cellmate" should appear with tabs for Attendance, Overtime, Overtime OPTDRV, Templates, and App Info.
+A window titled "Cellmate" should appear with tabs for Attendance, Overtime, Overtime OPTDRV, Department Check, Templates, and Settings.
 
 ---
 
@@ -166,8 +166,9 @@ pyinstaller --noconfirm --windowed --name Cellmate --add-data "data\\templates.j
    - View, create, edit, delete templates
    - Export/import templates from JSON files
 
-### 5. **App Info Tab**
-   - View app version and information
+### 5. **Settings Tab**
+   - Choose where output files are saved
+   - See where templates are stored, and the app version
 
 ---
 

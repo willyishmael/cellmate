@@ -182,6 +182,49 @@ Approved by William on 2026-12-20, as one PR.
 ## PR 9: Housekeeping
 - Update the build commands in README.md and `.github/copilot-instructions.md` to match BUILD_INSTRUCTIONS.md.
 
+## PR 10: Templates and Settings tabs
+
+Approved by William on 2026-12-21.
+
+- Why: both tabs hold the right information but look flat: one grey background, raw JSON, buttons away from what they act on. The app is often used on half the screen (about 840 px wide).
+- Look: content in rounded cards, like the file slots on the work tabs, in light and dark mode. Shared pieces (card, section heading, chip, badge) go in one widget file.
+- Both tabs fit half the screen: two columns when wide, one when narrow, switching as the window is resized.
+
+### Templates tab
+- Header: "Templates" and the number of templates. Import and Export all on the right (they act on every template).
+- Left card: a search box (filters by name as you type) and the list grouped by type: Attendance, Overtime, OPTDRV Overtime, HRIS, each with its count.
+- Two templates with the same name and type are marked "⚠ duplicate" in orange. Today "LOG kws" (overtime) is in the file twice; the copies differ only in sheet name order, so either can be deleted.
+- Right card for the selected template:
+  - Name, a coloured type badge, Edit, and a red Delete.
+  - **Layout:** each column and row setting with the work tabs' label (e.g. "Employee ID Column 2").
+  - **Company codes:** the ticked codes as chips. **Sheet names** and **Ignore list:** one chip per entry. **Options:** Yes/No.
+  - Any other setting is listed under Layout with its label, so nothing is hidden.
+  - With nothing selected: "Select a template to see its settings."
+- Edit, Delete, Import and Export work as today. Edit still opens the JSON editor.
+
+### Settings tab (renamed from App Info)
+- Header: "Settings" and one line on what's there.
+- **Output files** card: the save location, with a short hint under each choice.
+- **Templates file** card: the path, Open folder, and Copy path.
+- **Cellmate** card: version with the update status as a badge (checking, up to date, update available with a link, ahead, check failed), a one-line description, author, contact, and View releases.
+- The Key features and Tips lists are removed; the one-line description replaces them.
+- "App Info" becomes "Settings" in messages (e.g. a missing save folder) and in README.md.
+
+### Stored template name
+- Added at William's request on 2026-12-21.
+- Saving a template also stored a hidden `template_name` setting: the template selected when Save was clicked, so some are wrong (e.g. PROD kws overtime holds "PLANT kws"). It is never used: each run replaces it with the selected template's name, which goes into the output file names.
+- Save no longer stores it. Copies already in a templates file (the user's, an imported one, or the bundled one) are dropped when it is loaded, and leave the file the next time it is saved.
+- Output file names don't change.
+
+### Not changed
+- How templates are used, and the work tabs (apart from Save above).
+- Editing a template in a form instead of JSON: possible later PR.
+
+### Tests
+- The list grouping, duplicate marking, search, and setting labels.
+- Edit, Delete, Import and Export still work, driven offscreen on a copy of the templates file.
+- Both tabs rendered on macOS in light and dark, at full and half width.
+
 ## Dropped
 - #6 sort exported data.
 - Open folder button.
