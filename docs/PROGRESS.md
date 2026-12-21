@@ -80,7 +80,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] macOS DMG with an Applications shortcut, built on GitHub too
 - [x] Version tags: check the tag matches the version, run the tests, make a draft release with both files
 - [x] Docs: installing and updating in README.md, releasing and local builds in BUILD_INSTRUCTIONS.md
-- [ ] Checks: a test build on GitHub; William's Windows install, update and uninstall; the macOS DMG
+- [x] Checks: a test build on GitHub; William's Windows install, update and uninstall; the macOS DMG
 
 ## PR 13: Update now
 - [ ] Update now on the Settings tab (Windows)
