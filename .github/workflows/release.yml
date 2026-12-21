@@ -1,16 +1,43 @@
 name: Release builds
 
-# Builds the Windows installer and the macOS disk image. Started by hand (Actions › Release builds › Run workflow),
-# or by a push that changes the installer, to test it without making a release.
+# Builds the Windows installer and the macOS disk image.
+# - A version tag (e.g. 2.11.0) also makes a draft release with both files. The tag must match
+#   model/version.py. Users and the update check only see the release once it is published.
+# - A push to a branch that changes the installer, or a run started by hand
+#   (Actions › Release builds › Run workflow), only builds the files, to test them.
 on:
   workflow_dispatch:
   push:
-    paths:
+    branches: ["**"]
+    tags: ["*.*.*"]
+    paths:  # not checked for tags
       - "installer/**"
       - ".github/workflows/release.yml"
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version, and check the tag matches it
+        id: read
+        run: |
+          version=$(python3 -c "from model.version import get_version; print(get_version())")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "$version" ]]; then
+            echo "::error::The tag $GITHUB_REF_NAME doesn't match the version in model/version.py ($version)."
+            exit 1
+          fi
+
+  tests:
+    needs: version
+    uses: ./.github/workflows/tests.yml
+
   windows:
+    needs: tests
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,6 +64,7 @@ jobs:
           if-no-files-found: error
 
   macos:
+    needs: tests
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -57,3 +85,21 @@ jobs:
           name: macos-dmg
           path: dist/installer/*.dmg
           if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+
+      - name: Make a draft release with both files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" files/* --repo "$GITHUB_REPOSITORY" --draft --title "$TAG" --generate-notes

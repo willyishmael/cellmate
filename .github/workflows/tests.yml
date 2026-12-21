@@ -2,7 +2,9 @@ name: Tests
 
 on:
   push:
+    branches: ["**"]  # version tags run the tests from Release builds
   pull_request:
+  workflow_call:
 
 jobs:
   pytest:
