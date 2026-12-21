@@ -28,7 +28,7 @@ class MainWindow(QMainWindow):
         self.overtime_optdrv_page = OvertimeOptDrvPage(self.template_vm)
         self.department_check_page = DepartmentCheckPage(self.template_vm)
         self.templates_page = TemplatePage(self.template_vm)
-        self.settings_page = SettingsPage()
+        self.settings_page = SettingsPage(is_busy=self._is_running)
 
         self.stacked.addWidget(self.attendance_page)  # index 0
         self.stacked.addWidget(self.overtime_page)    # index 1
@@ -54,3 +54,8 @@ class MainWindow(QMainWindow):
         main_container = QWidget()
         main_container.setLayout(main_layout)
         self.setCentralWidget(main_container)
+
+    def _is_running(self) -> bool:
+        """Whether Extract, Compare or the Department Check is running on any tab."""
+        pages = (self.attendance_page, self.overtime_page, self.overtime_optdrv_page, self.department_check_page)
+        return any(getattr(page, "worker", None) is not None and page.worker.isRunning() for page in pages)
