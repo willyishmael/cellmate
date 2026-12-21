@@ -77,7 +77,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 
 ## PR 12: Installer and release builds
 - [x] Windows installer: Inno Setup script, a build script, and a workflow that builds it on GitHub
-- [ ] macOS DMG with an Applications shortcut, built on GitHub too
+- [x] macOS DMG with an Applications shortcut, built on GitHub too
 - [ ] Version tags: check the tag matches the version, run the tests, make a draft release with both files
 - [ ] Docs: installing and updating in README.md, releasing and local builds in BUILD_INSTRUCTIONS.md
 - [ ] Checks: a test build on GitHub; William's Windows install, update and uninstall; the macOS DMG

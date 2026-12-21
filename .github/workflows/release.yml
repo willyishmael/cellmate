@@ -1,6 +1,6 @@
 name: Release builds
 
-# Builds the Windows installer. Started by hand (Actions › Release builds › Run workflow),
+# Builds the Windows installer and the macOS disk image. Started by hand (Actions › Release builds › Run workflow),
 # or by a push that changes the installer, to test it without making a release.
 on:
   workflow_dispatch:
@@ -34,4 +34,26 @@ jobs:
         with:
           name: windows-installer
           path: dist/installer/*.exe
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build the disk image
+        run: ./installer/build_macos.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-dmg
+          path: dist/installer/*.dmg
           if-no-files-found: error
