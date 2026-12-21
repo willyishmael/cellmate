@@ -339,9 +339,12 @@ Approved by William on 2026-12-21. Needs PR 12.
 - If anything fails (no internet, no setup file in the release, bad download), it says why and keeps the "Get it on GitHub" link.
 - macOS keeps "Get it on GitHub" only.
 
+### Version
+- Added at William's request on 2026-12-21: 2.10.0 is a pre-release, which the update check ignores. This PR sets the version to 2.10.1, the first full release with the installer and Update now.
+
 ### Tests
 - Picking the setup file from a release, the size and checksum check, and the failure messages, on fake release data (no internet).
-- On a Windows PC (William): start Cellmate with `APP_VERSION` set lower than the latest release, click Update now, and check it updates and reopens with templates kept.
+- On a Windows PC (William), after this PR is merged and 2.10.1 is published: install 2.10.1, start it with `APP_VERSION=2.10.0`, click Update now, and check it updates and reopens with templates kept. A problem is fixed in 2.10.2.
 
 ## Dropped
 - #6 sort exported data.
