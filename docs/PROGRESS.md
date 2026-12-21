@@ -84,6 +84,6 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 
 ## PR 13: Update now
 - [x] Update now on the Settings tab (Windows)
-- [ ] Tests on fake release data
+- [x] Tests on fake release data
 - [ ] Version 2.10.1
 - [ ] William's Windows update check, after 2.10.1 is published (ticked in a later PR)
