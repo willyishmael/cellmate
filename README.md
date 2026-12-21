@@ -17,6 +17,33 @@
 
 ---
 
+## Installing and Updating
+
+Download Cellmate from the [latest release](https://github.com/willyishmael/cellmate/releases/latest). Your templates and settings are kept through every install, update and uninstall.
+
+### Windows
+1. Download `Cellmate-Setup-<version>.exe`.
+2. Run it. Windows may say "Windows protected your PC", because the installer isn't signed: click **More info**, then **Run anyway**.
+3. Follow the wizard. No admin rights are needed: Cellmate installs for your user only.
+4. Open Cellmate from the Start Menu, or from the desktop shortcut if you ticked it.
+
+- **Update:** when the Settings tab shows "Update available", download the new installer and run it. It closes Cellmate if it's open and replaces it.
+- **Uninstall:** Windows Settings › Apps › Installed apps (Apps & features on Windows 10) › Cellmate › Uninstall.
+- **Coming from an unzipped copy:** install as above, then delete the old Cellmate folder.
+
+### macOS
+For Macs with Apple silicon (M1 or later).
+
+1. Download `Cellmate-<version>.dmg` and open it.
+2. Drag **Cellmate** onto **Applications**.
+3. Open Cellmate from Applications. The first time, macOS blocks it because it isn't signed by Apple:
+   - **macOS 15 or later:** click **Done**, open System Settings › Privacy & Security, scroll down, click **Open Anyway** next to the message about Cellmate, and confirm.
+   - **Earlier versions:** Control-click Cellmate in Applications, choose **Open**, then **Open** again.
+
+- **Update:** download the new DMG and drag Cellmate onto Applications again. Choose **Replace**.
+
+---
+
 ## Project Structure
 
 ```
@@ -139,7 +166,7 @@ The tests run Extract, Compare and the Department Check on the workbooks in `tes
 
 ## Building Executables
 
-Build on the OS you are building for: the `.app` (or a `.dmg`) on macOS, the `.exe` on Windows. The PyInstaller commands are in [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md).
+Releases are built on GitHub from a version tag. [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md) explains how to make a release, and how to build the installer or the disk image on your own computer.
 
 ---
 
