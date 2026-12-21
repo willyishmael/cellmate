@@ -48,6 +48,7 @@ class MainWindow(QMainWindow):
 
         # Set up the main layout
         main_layout = QVBoxLayout()
+        main_layout.setContentsMargins(4, 4, 4, 4)
         main_layout.addWidget(self.tabs)
 
         main_container = QWidget()

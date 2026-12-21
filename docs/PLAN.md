@@ -225,6 +225,45 @@ Approved by William on 2026-12-21.
 - Edit, Delete, Import and Export still work, driven offscreen on a copy of the templates file.
 - Both tabs rendered on macOS in light and dark, at full and half width.
 
+## PR 11: Work tabs in cards
+
+Approved by William on 2026-12-21.
+
+- Why: the Templates and Settings tabs now use cards; the four work tabs (Attendance, Overtime, OPTDRV Overtime, Department Check) should match. Their left pane has empty space under the file slots.
+- Same card look as PR 10, in light and dark mode. Nothing in the form or the runs changes.
+
+### Left pane
+- **Title** at the top: the tab's name and one line on what it does:
+  - Attendance: "Split the attendance report by company, or compare it with HRIS."
+  - Overtime: "Split the overtime report by company, or compare it with HRIS. Every row is checked."
+  - OPTDRV Overtime: "Split the OPTDRV Overtime report by company, or compare it with HRIS."
+  - Department Check: "Find overtime missing from the reports or from HRIS."
+- **Files** card: the file slots, with "Drop a file on a box, or click it to browse."
+- **Drop boxes:** a solid line instead of the dotted one, in the same grey as the input fields, empty or loaded. A loaded box still shows the tick and the file name, and the line still turns the accent colour while a file is dragged over it. Also on the Department Check.
+- **Buttons** stay at the bottom of the pane, side by side. Extract (or Check Department) is filled with the accent colour; Compare is a plain button.
+
+### Right pane and log
+- **Settings** card: the template bar and the form, as today. The form still scrolls inside the card when the window is short.
+- **Log** card under both panes. The divider between the panes and the log can still be dragged.
+
+### Margins
+- Smaller space around the cards: about 16 px from the window's left, right and bottom edges, down from about 40. The main window's margin around the tabs shrinks too.
+- The same margins on the Templates and Settings tabs, so all six tabs line up.
+- Added at William's request on 2026-12-21: the gap above the Log card is 16 px, the same as the gap between the two panes.
+
+### Small fixes
+- Added at William's request on 2026-12-21:
+  - Templates tab: with no template selected, the empty card no longer shows its divider line.
+  - Department Check: the empty log says "Logs from Check Department show here." instead of naming Extract and Compare.
+
+### Not changed
+- The fields, their order, templates, Save and New, and Extract, Compare and Check Department.
+- Two panes at every width: at half the screen both still fit, as today.
+
+### Tests
+- The work tab and Department Check tests still pass unchanged.
+- The four tabs rendered on macOS in light and dark, at full and half width, and Extract and Compare run from the new buttons on a sample file.
+
 ## Dropped
 - #6 sort exported data.
 - Open folder button.

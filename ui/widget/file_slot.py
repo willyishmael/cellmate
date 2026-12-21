@@ -186,11 +186,8 @@ class FileSlot(QFrame):
     def _apply_style(self) -> None:
         """Set the colours for the current light or dark mode."""
         muted = theme.muted()
-        border = "palette(highlight)" if self._highlight else muted
-        style = "dashed" if not self.file_path and not self._highlight else "solid"
-        self.setStyleSheet(
-            f"#FileSlot {{ border: 1px {style} {border}; border-radius: 6px; }}"
-        )
+        border = "palette(highlight)" if self._highlight else theme.line()
+        self.setStyleSheet(f"#FileSlot {{ border: 1px solid {border}; border-radius: 6px; }}")
         self.note.setStyleSheet(f"color: {muted}; font-size: 11px;")
         self.name.setStyleSheet(f"color: {theme.text()};" if self.file_path else f"color: {muted}; font-style: italic;")
         self.tick.setStyleSheet(f"color: {theme.tone('ok')}; font-weight: bold;")

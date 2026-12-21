@@ -2,12 +2,13 @@ from typing import Callable
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QInputDialog, QLabel, QMessageBox,
+    QFrame, QHBoxLayout, QInputDialog, QMessageBox,
     QPushButton, QScrollArea, QSplitter, QVBoxLayout, QWidget,
 )
 
 from model.helper.hris_templates import HRIS_TEMPLATE_NAME
 from model.template_model import Template
+from ui.widget.card import PAGE_MARGINS, Card, apply_card_style, page_header
 from ui.widget.company_code_checkbox import CompanyCodeCheckbox
 from ui.widget.file_slot import FileSlot
 from ui.widget.form_field_group import FormFieldGroup, field_label
@@ -25,9 +26,10 @@ from view_model.template_view_model import TemplateViewModel
 class BasePage(QWidget):
     """The layout and behaviour shared by the Attendance, Overtime and OPTDRV Overtime pages.
 
-    Left: a file slot for the manual report and one for the HRIS export, then the
-    Extract and Compare buttons. Right: the template bar, the dates, company codes
-    and the settings fields. Bottom: the log panel for this page's runs.
+    Left: the page title, a Files card with a slot for the manual report and one for
+    the HRIS export, then the Extract and Compare buttons. Right: a Settings card with
+    the template bar, the dates, company codes and the settings fields. Bottom: a Log
+    card for this page's runs.
 
     A page sets the class attributes below and implements extract_job() and
     compare_job(). Pages with extra fields override the add_*/extra_* hooks.
@@ -35,6 +37,8 @@ class BasePage(QWidget):
 
     template_type: str = ""
     hris_template_type: str = ""  # whose "HRIS" template Compare reads
+    page_title: str = ""     # e.g. "Attendance"
+    page_subtitle: str = ""  # one line on what the page does
     manual_label: str = ""  # e.g. "Attendance"
     hris_label: str = ""    # e.g. "HRIS Attendance"
     field_configs: dict[str, str] = {}  # number fields: label -> placeholder
@@ -46,8 +50,10 @@ class BasePage(QWidget):
         self.current_template_index: int | None = None
         self.templates: list[Template] = []
 
+        apply_card_style(self)
         top_layout = QHBoxLayout()
         top_layout.setContentsMargins(0, 0, 0, 0)
+        top_layout.setSpacing(16)
         top_layout.addLayout(self._build_left_panel(), 1)
         top_layout.addWidget(self._build_right_panel(), 1)
         top = QWidget()
@@ -55,15 +61,19 @@ class BasePage(QWidget):
 
         # Drag the line between the form and the log to resize them
         self.log_panel = LogPanel()
+        log_card = Card()
+        log_card.body.addWidget(self.log_panel)
         splitter = QSplitter(Qt.Vertical)
         splitter.addWidget(top)
-        splitter.addWidget(self.log_panel)
+        splitter.addWidget(log_card)
         splitter.setChildrenCollapsible(False)
+        splitter.setHandleWidth(16)  # the same gap above the log as between the two panes
         splitter.setStretchFactor(0, 1)
         splitter.setStretchFactor(1, 0)
-        splitter.setSizes([10_000, 140])
+        splitter.setSizes([10_000, 170])
 
         main_layout = QVBoxLayout()
+        main_layout.setContentsMargins(*PAGE_MARGINS)
         main_layout.addWidget(splitter)
         self.setLayout(main_layout)
 
@@ -100,35 +110,40 @@ class BasePage(QWidget):
 
     def _build_left_panel(self) -> QVBoxLayout:
         left_panel = QVBoxLayout()
+        left_panel.setSpacing(14)
+        header, _ = page_header(self.page_title, self.page_subtitle)
+        left_panel.addLayout(header)
+
         self.manual_slot = FileSlot(self.manual_label)
         self.hris_slot = FileSlot(self.hris_label, note="Compare only")
+        files = Card("Files", "Drop a file on a box, or click it to browse.")
+        files.body.addWidget(self.manual_slot)
+        files.body.addWidget(self.hris_slot)
 
-        # The file slots scroll when the window is short; the buttons below stay in place
-        slots_widget = QWidget()
-        slots_box = QVBoxLayout(slots_widget)
-        slots_box.setContentsMargins(0, 0, 14, 0)  # room for the scroll bar
-        slots_box.addWidget(self.manual_slot)
-        slots_box.addWidget(self.hris_slot)
-        slots_box.addStretch(1)
-        left_panel.addWidget(self._scroll_area(slots_widget), 1)
+        # The Files card scrolls when the window is short; the buttons below stay in place
+        files_widget = QWidget()
+        files_box = QVBoxLayout(files_widget)
+        files_box.setContentsMargins(0, 0, 0, 0)
+        files_box.addWidget(files)
+        files_box.addStretch(1)
+        left_panel.addWidget(self._scroll_area(files_widget), 1)
 
-        btn_extract = QPushButton("📊 Extract Data")
-        btn_compare = QPushButton("🔍 Compare Data")
-        btn_extract.setFixedHeight(40)
-        btn_compare.setFixedHeight(40)
-        btn_extract.clicked.connect(self.on_extract)
-        btn_compare.clicked.connect(self.on_compare)
-        left_panel.addWidget(btn_extract)
-        left_panel.addWidget(btn_compare)
+        self.btn_extract = QPushButton("📊 Extract Data")
+        self.btn_extract.setObjectName("Primary")
+        self.btn_compare = QPushButton("🔍 Compare Data")
+        buttons = QHBoxLayout()
+        buttons.setSpacing(10)
+        for button, action in ((self.btn_extract, self.on_extract), (self.btn_compare, self.on_compare)):
+            button.setFixedHeight(42)
+            button.clicked.connect(action)
+            buttons.addWidget(button, 1)
+        left_panel.addLayout(buttons)
         return left_panel
 
     def _build_right_panel(self) -> QWidget:
         right_widget = QWidget()
         right_panel = QVBoxLayout(right_widget)
         right_panel.setContentsMargins(0, 0, 0, 0)
-        self.setting_label = QLabel("⚙ Settings")
-        self.setting_label.setStyleSheet("font-weight: bold; font-size: 14px;")
-        right_panel.addWidget(self.setting_label)
 
         self.template_bar = TemplateBar(self.on_template_selected)
         self.template_bar.btn_save.clicked.connect(self.on_save_template)
@@ -167,7 +182,9 @@ class BasePage(QWidget):
 
         right_panel.addWidget(self._scroll_area(form_widget), 1)
         apply_settings_form_style(right_widget)
-        return right_widget
+        card = Card("Settings")
+        card.body.addWidget(right_widget, 1)
+        return card
 
     @staticmethod
     def _scroll_area(content: QWidget) -> QScrollArea:

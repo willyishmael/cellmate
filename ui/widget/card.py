@@ -6,6 +6,7 @@ draws them.
 """
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QFrame, QGridLayout, QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
@@ -14,6 +15,7 @@ from ui.widget import theme
 from ui.widget.settings_form_style import FIELD_HEIGHT
 
 NARROW_WIDTH = 900  # below this a page shows one column (half a 1680 px screen is about 840)
+PAGE_MARGINS = (8, 14, 8, 8)  # left, top, right, bottom: the space between a tab's edge and its cards
 
 _OBJECT_NAME = "CardPage"
 
@@ -34,6 +36,7 @@ def _style_sheet() -> str:
     card_bg = "#262626" if dark else "#ffffff"
     button_bg = "#3a3a3a" if dark else "#ffffff"
     text = theme.text()
+    accent = QColor(theme.accent())
     p = f"#{_OBJECT_NAME}"
     return f"""
     {p} QFrame#Card {{ background: {card_bg}; border: 1px solid {border}; border-radius: 10px; }}
@@ -64,6 +67,11 @@ def _style_sheet() -> str:
     {p} QPushButton:pressed {{ background: {field_border}; }}
     {p} QPushButton:disabled {{ color: {theme.muted()}; }}
     {p} QPushButton#Danger {{ color: {theme.tone("error")}; }}
+    {p} QPushButton#Primary {{
+        background: {accent.name()}; color: white; border: none; border-radius: 8px; font-weight: 600;
+    }}
+    {p} QPushButton#Primary:hover {{ background: {accent.lighter(108).name()}; }}
+    {p} QPushButton#Primary:pressed {{ background: {accent.darker(115).name()}; }}
     {p} QScrollArea, {p} QScrollArea > QWidget > QWidget {{ background: transparent; border: none; }}
     {p} QTreeWidget {{ background: transparent; border: none; outline: none; show-decoration-selected: 0; }}
     {p} QTreeWidget::item {{ padding: 5px 4px; border-radius: 6px; }}

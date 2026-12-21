@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
 
 from ui.widget import theme
 from ui.widget.card import (
-    NARROW_WIDTH, Badge, Card, ChipRow, apply_card_style, label, line, page_header, scroll,
+    NARROW_WIDTH, PAGE_MARGINS, Badge, Card, ChipRow, apply_card_style, label, line, page_header, scroll,
 )
 from view_model.template_list import (
     duplicate_keys, group_templates, list_name, setting_sections, type_label,
@@ -39,7 +39,7 @@ class TemplatePage(QWidget):
         apply_card_style(self)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setContentsMargins(*PAGE_MARGINS)
         layout.setSpacing(14)
 
         header, titles = page_header("Templates", "")
@@ -82,7 +82,8 @@ class TemplatePage(QWidget):
         top.addWidget(self.btn_edit)
         top.addWidget(self.btn_delete)
         self.detail_card.body.addLayout(top)
-        self.detail_card.body.addWidget(line())
+        self.divider = line()
+        self.detail_card.body.addWidget(self.divider)
         self.empty_label = label("Select a template to see its settings.", "Muted")
         self.detail_card.body.addWidget(self.empty_label)
         self.details = QWidget()
@@ -183,7 +184,7 @@ class TemplatePage(QWidget):
         templates = self.vm.get_templates()
         template = templates[self.selected] if item is not None and self.selected is not None else None
         has = template is not None
-        for w in (self.name_label, self.type_badge, self.btn_edit, self.btn_delete, self.details):
+        for w in (self.name_label, self.type_badge, self.btn_edit, self.btn_delete, self.divider, self.details):
             w.setVisible(has)
         self.empty_label.setVisible(not has)
         if not has:
