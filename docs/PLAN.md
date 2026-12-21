@@ -196,8 +196,11 @@ Approved by William on 2026-12-21.
 - Add how to run the tests: `pytest`, and `pytest --update-expected` after an intended output change.
 - README project tree: add `department_check/` and the other view models.
 
+### Version
+- Added at William's request on 2026-12-21: the version goes from 1.0.4 to 2.10.0 in `model/version.py`.
+
 ### Not changed
-- The build commands themselves, the app, and the tests.
+- The build commands themselves, the app (apart from the version), and the tests.
 
 ### Checks
 - Every command, file and link in the three docs matches the repo.
