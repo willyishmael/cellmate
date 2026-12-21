@@ -1,6 +1,16 @@
+from datetime import datetime, timedelta
 
 from PySide6.QtWidgets import QComboBox
-from datetime import datetime, timedelta
+
+
+def period_label(start_year: int, start_month: int, end_year: int, end_month: int) -> str:
+    """'November to December 2026', or 'December 2026 to January 2027' across a year change."""
+    start = datetime(start_year, start_month, 1).strftime("%B")
+    end = datetime(end_year, end_month, 1).strftime("%B")
+    if start_year == end_year:
+        return f"{start} to {end} {end_year}"
+    return f"{start} {start_year} to {end} {end_year}"
+
 
 class PeriodDropdown(QComboBox):
     def __init__(self, parent=None):
@@ -24,20 +34,16 @@ class PeriodDropdown(QComboBox):
             end_month = yesterday.month
             end_year = yesterday.year
 
-        # Generate the period string
-        current_period = f"{datetime(start_year, start_month, 1).strftime('%B')} to {datetime(end_year, end_month, 1).strftime('%B')}"
-
-        # Populate the dropdown with the current and previous periods
-        self.addItem(current_period)
-        for i in range(1, 12):  # Add up to 12 previous periods
+        # The current period, then the 11 before it
+        self.addItem(period_label(start_year, start_month, end_year, end_month))
+        for i in range(1, 12):
             start_date = datetime(start_year, start_month, 1) - timedelta(days=1)
             end_date = datetime(end_year, end_month, 1) - timedelta(days=1)
             start_month = start_date.month
             start_year = start_date.year
             end_month = end_date.month
             end_year = end_date.year
-            period = f"{datetime(start_year, start_month, 1).strftime('%B')} to {datetime(end_year, end_month, 1).strftime('%B')}"
-            self.addItem(period)
+            self.addItem(period_label(start_year, start_month, end_year, end_month))
 
         # Auto-select the first item (current period)
         self.setCurrentIndex(0)

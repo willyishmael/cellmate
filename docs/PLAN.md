@@ -167,6 +167,10 @@ Approved by William on 2026-12-20, as one PR.
 - Stored in `settings.json`, next to `templates.json` in the app data folder. It is not part of the templates.
 - File names don't change.
 
+### Period years
+- Added at William's request on 2026-12-21.
+- The Period dropdown shows the year: "November to December 2026", and across a year change "December 2026 to January 2027". It still only labels the period; the dates are set separately, as today.
+
 - Tests:
   - Overtime check: each case in the sample file, a past-midnight shift, minutes, the J forms, a row outside the payroll period, a one-day run (no warning for the period's other days), and the outputs unchanged.
   - Save location: outputs saved in the chosen folder; the default is unchanged; a missing fixed folder stops the run; the setting is saved and read back.

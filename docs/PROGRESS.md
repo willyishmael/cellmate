@@ -56,6 +56,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Save location setting on the App Info tab, stored in settings.json
 - [x] Use the save location for every output (Extract, Compare, Department Check)
 - [x] Tests
+- [x] Period dropdown shows the year ("November to December 2026")
 
 ## PR 9: Housekeeping
 - [ ] Update the build commands in README.md and `.github/copilot-instructions.md`
