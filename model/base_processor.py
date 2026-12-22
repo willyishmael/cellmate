@@ -4,7 +4,9 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
-from model.data_class.settings import AttendanceSettings, HrisSettings, OvertimeOptDrvSettings, OvertimeSettings
+from model.data_class.settings import (
+    OVERTIME_OPTIONS, AttendanceSettings, HrisSettings, OvertimeOptDrvSettings, OvertimeSettings,
+)
 from model.helper.date_utils import format_date, try_parse_date
 from model.helper.overtime_row_check import SHIFTS, check_overtime_row, payroll_period, shift_key
 
@@ -68,7 +70,8 @@ class BaseProcessor:
             ovt_end_col=ovt_end_col,
             ovt_hour_col=ovt_hour_col,
             ovt_col=ovt_col,
-            notes_col=notes_col
+            notes_col=notes_col,
+            **{key: settings.get(key, default) for key, default in OVERTIME_OPTIONS.items()},
         )
 
         return self.overtime_settings
@@ -304,6 +307,15 @@ class BaseProcessor:
             return f'Overtime report (sheet "{sheet}"), rows {earlier[1]} and {row}'
         return f'Overtime report, sheet "{earlier[0]}" row {earlier[1]} and sheet "{sheet}" row {row}'
 
+    @staticmethod
+    def add_note(notes: list[str], note: str) -> None:
+        """Add an overtime row's Keterangan to its day's notes: in report order, each once, empties left out.
+
+        The output's Keterangan is the notes joined with "; ".
+        """
+        if note and note not in notes:
+            notes.append(note)
+
     def check_overtime_row(
         self, ws: Worksheet, row: int, settings: OvertimeSettings, employee: str,
         date_start_str: str, date_end_str: str,
@@ -312,7 +324,9 @@ class BaseProcessor:
 
         Every row of the report is checked, whatever dates are selected: the date
         against the payroll period (26th to 25th), the hours against the start and
-        finish times, and the total against the hours times the multiplier.
+        finish times, the total against the hours times the multiplier, and the
+        overtime against the shift's hours. The template's options can turn off the
+        start-and-finish and the shift-hours checks.
         """
         period = payroll_period(date_start_str, date_end_str)
         for message in check_overtime_row(ws, row, settings, employee, date_start_str, period):

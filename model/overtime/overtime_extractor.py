@@ -124,7 +124,10 @@ class OvertimeExtractor(BaseProcessor):
                 none = (None, "", "None")
                 employee_id = _id if _id not in none else employee_id
                 employee_name = _name if _name not in none else employee_name
-                notes = _notes if _notes not in none else notes
+                if _notes not in none:
+                    notes = _notes
+                elif not settings.empty_notes_use_the_row_above:
+                    notes = ""  # an empty Keterangan stays empty
                 status, timein, timeout = self.map_status_by_shift(shift)
 
                 # Skip rows outside date range or with invalid data
@@ -137,6 +140,7 @@ class OvertimeExtractor(BaseProcessor):
                 key = f"{formatted_date}_{employee_id}"
                 if key in overtime_index:
                     overtime_index[key]["overtime"] += overtime
+                    self.add_note(overtime_index[key]["notes"], notes)  # the day's notes, joined
                     continue
                     
                 overtime_index[key] = {
@@ -147,7 +151,7 @@ class OvertimeExtractor(BaseProcessor):
                     "overtime": overtime,
                     "timein": timein,
                     "timeout": timeout,
-                    "notes": notes,
+                    "notes": [notes] if notes else [],  # joined with "; " in the output
                     "company_code": company_code
                 }
                 
@@ -164,7 +168,7 @@ class OvertimeExtractor(BaseProcessor):
                 record["overtime"],
                 record["timein"],
                 record["timeout"],
-                record["notes"]
+                "; ".join(record["notes"]),
             ])
             
         

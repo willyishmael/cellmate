@@ -149,13 +149,17 @@ class OvertimeComparator(BaseProcessor):
             # Update persistent variables if current row has new values
             employee_id = str(_id).strip() if _id else employee_id
             employee_name = str(_name).strip() if _name else employee_name
-            notes = str(_notes).strip() if _notes else notes
+            if _notes:
+                notes = str(_notes).strip()
+            elif not settings.empty_notes_use_the_row_above:
+                notes = ""  # an empty Keterangan stays empty
                 
             status, timein, timeout = self.map_status_by_shift(shift)
             
             key = f"{formatted_date}_{employee_id}"
             if key in self.overtime_index:
                 self.overtime_index[key]["overtime"] += overtime
+                self.add_note(self.overtime_index[key]["notes"], notes)  # the day's notes, joined
                 continue
             
             self.overtime_index[key] = {
@@ -167,7 +171,7 @@ class OvertimeComparator(BaseProcessor):
                 "overtime": overtime,
                 "time_in": timein,
                 "time_out": timeout,
-                "notes": notes,
+                "notes": [notes] if notes else [],  # joined with "; " in the output
                 "company_code": sheet_company_code
             }
                 
@@ -260,7 +264,7 @@ class OvertimeComparator(BaseProcessor):
                 record["overtime"],
                 record["time_in"],
                 record["time_out"],
-                record["notes"]
+                "; ".join(record["notes"]),
             ])
             if last_row_of.get(record["employee_id"]) == key:
                 for new_record in new_rows.pop(record["employee_id"], []):
