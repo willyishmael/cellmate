@@ -1,4 +1,5 @@
-"""The Keterangan of a day with more than one overtime row.
+"""The Keterangan of a day with more than one overtime row, and the
+"Empty notes use the row above" option.
 
 In the sample's PTM sheet, KARYAWAN 07 has two rows on 2026-11-30 (rows 18 and 19),
 both noted "PERBAIKAN PANEL". Notes are in column M.
@@ -71,3 +72,39 @@ def test_notes_are_joined_across_sheets(workdir, run):
     edit_workbook(workdir / "overtime_msc.xlsx", edit)
     settings = {**MSC_OVERTIME, "sheet_names": "TMP, PTM, PTM 2"}
     assert karyawan_07(run(workdir, settings)) == (10, "PERBAIKAN PANEL; LAS PIPA")
+
+
+# --- "Empty notes use the row above" ---------------------------------------------------------
+
+NO_CARRY = {**MSC_OVERTIME, "empty_notes_use_the_row_above": False}
+
+
+def keterangan(outputs, name, day):
+    [row] = [r for f in outputs.values() for r in rows_as_dicts(f)
+             if r["Nama Karyawan"] == name and r["Tanggal"] == day]
+    return row["Keterangan"] or ""
+
+
+def test_ticked_an_empty_note_uses_the_row_above(workdir, run):
+    # KARYAWAN 06: row 15 (2026-11-29) LONGSHIFT, row 16 (2026-12-01) emptied
+    set_notes(workdir, r16=None)
+    outputs = run(workdir, {**MSC_OVERTIME, "empty_notes_use_the_row_above": True})
+    assert keterangan(outputs, "KARYAWAN 06", "2026-12-01") == "LONGSHIFT"
+
+
+def test_a_template_without_the_option_uses_the_row_above(workdir, run):
+    set_notes(workdir, r16=None)
+    assert keterangan(run(workdir, MSC_OVERTIME), "KARYAWAN 06", "2026-12-01") == "LONGSHIFT"
+
+
+def test_unticked_an_empty_note_stays_empty(workdir, run):
+    set_notes(workdir, r16=None)
+    outputs = run(workdir, NO_CARRY)
+    assert keterangan(outputs, "KARYAWAN 06", "2026-12-01") == ""
+    assert keterangan(outputs, "KARYAWAN 06", "2026-11-29") == "LONGSHIFT"
+
+
+def test_unticked_a_day_keeps_the_notes_written(workdir, run):
+    # KARYAWAN 07's second row on 2026-11-30 has no note of its own
+    set_notes(workdir, r19=None)
+    assert karyawan_07(run(workdir, NO_CARRY)) == (8, "PERBAIKAN PANEL")

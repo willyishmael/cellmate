@@ -6,6 +6,7 @@ No Qt here, so it can be tested on its own.
 from collections import Counter
 from dataclasses import dataclass, field
 
+from model.data_class.settings import OVERTIME_OPTIONS
 from model.template_model import Template
 
 # template_type -> label
@@ -26,6 +27,9 @@ GROUPS = [
 ]
 
 LIST_KEYS = ["sheet_names", "ignore_list"]  # comma-separated lists, shown as chips
+
+# template_type -> options a template may not have yet, with the value Cellmate uses then
+OPTION_DEFAULTS = {"overtime": OVERTIME_OPTIONS}
 
 
 def type_label(template_type: str) -> str:
@@ -79,11 +83,14 @@ class SettingSections:
     options: list[tuple[str, bool]] = field(default_factory=list)  # (label, yes/no)
 
 
-def setting_sections(settings: dict) -> SettingSections:
+def setting_sections(settings: dict, template_type: str = "") -> SettingSections:
     """Split a template's settings into the detail card's sections. Every key lands in one;
-    a key the card doesn't know goes under Layout with its value as text."""
+    a key the card doesn't know goes under Layout with its value as text.
+
+    Options the template doesn't have show with the value Cellmate uses for them."""
     s = SettingSections()
-    for key, value in settings.items():
+    defaults = {k: v for k, v in OPTION_DEFAULTS.get(template_type, {}).items() if k not in settings}
+    for key, value in {**settings, **defaults}.items():
         if key == "company_codes" and isinstance(value, dict):
             s.company_codes = [code for code, on in value.items() if on]
         elif key in LIST_KEYS:

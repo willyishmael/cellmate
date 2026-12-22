@@ -1,5 +1,8 @@
 from typing import Optional
 
+from PySide6.QtWidgets import QCheckBox, QVBoxLayout
+
+from model.data_class.settings import OVERTIME_OPTIONS
 from model.helper.hris_templates import HRIS_OVERTIME
 from ui.page.base_page import BasePage
 from view_model.overtime_view_model import OvertimeViewModel
@@ -36,3 +39,25 @@ class OvertimePage(BasePage):
 
     def compare_job(self):
         return self.overtime_vm.compare_overtime
+
+    # One checkbox per option, labelled with the key in words. A template without the
+    # option, or no template, gets its default (how Cellmate worked before the option).
+
+    def add_extra_fields(self, form: QVBoxLayout) -> None:
+        self.option_checkboxes: dict[str, QCheckBox] = {}
+        for key, default in OVERTIME_OPTIONS.items():
+            box = QCheckBox(key.replace("_", " ").capitalize())
+            box.setChecked(default)
+            form.addWidget(box)
+            self.option_checkboxes[key] = box
+
+    def extra_settings(self) -> dict:
+        return {key: box.isChecked() for key, box in self.option_checkboxes.items()}
+
+    def load_extra_settings(self, settings: dict) -> None:
+        for key, box in self.option_checkboxes.items():
+            box.setChecked(bool(settings.get(key, OVERTIME_OPTIONS[key])))
+
+    def clear_extra_fields(self) -> None:
+        for key, box in self.option_checkboxes.items():
+            box.setChecked(OVERTIME_OPTIONS[key])

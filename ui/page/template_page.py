@@ -193,7 +193,7 @@ class TemplatePage(QWidget):
         self.name_label.setText(template.name)
         self.type_badge.set_badge(type_label(template.template_type),
                                   TYPE_COLOURS.get(template.template_type, "muted"))
-        s = setting_sections(template.settings)
+        s = setting_sections(template.settings, template.template_type)
         add = self.details_layout.addWidget
         if s.layout:
             add(label("LAYOUT", "Section"))

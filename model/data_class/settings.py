@@ -1,5 +1,12 @@
 from dataclasses import dataclass
 
+# Overtime template options (Overtime tab checkboxes): settings key -> the value for a
+# template without the key, which is how Cellmate worked before the option existed.
+# The checkbox label is the key in words: "Empty notes use the row above".
+OVERTIME_OPTIONS = {
+    "empty_notes_use_the_row_above": True,
+}
+
 @dataclass
 class AttendanceSettings:
     """Settings for attendance processing."""
@@ -30,6 +37,7 @@ class OvertimeSettings:
     ovt_hour_col: int
     ovt_col: int
     notes_col: int
+    empty_notes_use_the_row_above: bool = True  # else an empty Keterangan stays empty
     
 @dataclass
 class HrisSettings:

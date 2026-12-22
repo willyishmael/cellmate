@@ -4,7 +4,9 @@ from pathlib import Path
 from openpyxl import Workbook, load_workbook
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
-from model.data_class.settings import AttendanceSettings, HrisSettings, OvertimeOptDrvSettings, OvertimeSettings
+from model.data_class.settings import (
+    OVERTIME_OPTIONS, AttendanceSettings, HrisSettings, OvertimeOptDrvSettings, OvertimeSettings,
+)
 from model.helper.date_utils import format_date, try_parse_date
 from model.helper.overtime_row_check import SHIFTS, check_overtime_row, payroll_period, shift_key
 
@@ -68,7 +70,9 @@ class BaseProcessor:
             ovt_end_col=ovt_end_col,
             ovt_hour_col=ovt_hour_col,
             ovt_col=ovt_col,
-            notes_col=notes_col
+            notes_col=notes_col,
+            empty_notes_use_the_row_above=settings.get(
+                "empty_notes_use_the_row_above", OVERTIME_OPTIONS["empty_notes_use_the_row_above"]),
         )
 
         return self.overtime_settings
