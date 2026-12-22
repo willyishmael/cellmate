@@ -1,7 +1,4 @@
 {
-"2026-11-26 to 2026-12-25 MSC PM Attendance .xlsx": [
-  ["Tanggal", "Employee ID", "Nama Karyawan", "Status", "Overtime", "Time In", "Time Out", "Keterangan"]
- ],
 "2026-11-26 to 2026-12-25 MSC PTM Attendance .xlsx": [
   ["Tanggal", "Employee ID", "Nama Karyawan", "Status", "Overtime", "Time In", "Time Out", "Keterangan"],
   ["2026-11-26", "OBI-90021223", "KARYAWAN 02", "Hadir (H)", 0, "07:00", "18:00", null],

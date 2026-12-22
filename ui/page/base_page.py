@@ -384,7 +384,13 @@ class BasePage(QWidget):
 
     def _on_finished(self, action: str, result) -> None:
         self.loading_dialog.close()
-        if result.success:
+        if result.success and not result.data:
+            QMessageBox.information(
+                self, "Nothing Saved",
+                f"Data {action} finished, but no file was saved: none of the selected companies "
+                "has data in the selected dates. See the log.",
+            )
+        elif result.success:
             QMessageBox.information(self, "Success", f"Data {action} completed successfully.")
         else:
             QMessageBox.warning(self, "Warning", f"Data {action} failed:\n\n{result.message}")

@@ -42,7 +42,7 @@ class OvertimeExtractor(BaseProcessor):
         overtime_index = self._process_source_sheet(source_ws, overtime_settings, targets, date_start_str, date_end_str)
         self._print_overtime_index(overtime_index, targets)
         
-        save_target_workbooks(
+        return save_target_workbooks(
             targets=targets,
             output_dir=output_dir,
             date_start_str=date_start_str,

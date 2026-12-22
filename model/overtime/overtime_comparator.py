@@ -62,7 +62,7 @@ class OvertimeComparator(BaseProcessor):
         
         self._print_overtime_index(self.overtime_index, targets)
             
-        save_target_workbooks(
+        return save_target_workbooks(
             targets=targets,
             output_dir=output_dir,
             date_start_str=date_start_str,

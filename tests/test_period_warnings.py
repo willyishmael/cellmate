@@ -61,7 +61,7 @@ def test_overtime_row_with_wrong_year_is_reported_and_run_finishes(workdir, warn
         'Overtime report (sheet "PTM"), row 21, OBI-90080825 KARYAWAN 08: date 2025-12-03 '
         "is outside the payroll period 2026-11-26 to 2026-12-25, so it was skipped"
     ) in warnings()
-    assert len(outputs(workdir, "* Overtime Comparison .xlsx")) == 3
+    assert len(outputs(workdir, "* Overtime Comparison .xlsx")) == 2  # PTM and TMP; no PM data
 
 
 # --- Attendance and OPTDRV Overtime reports: the date row -------------------------
@@ -87,7 +87,7 @@ def test_one_wrong_year_in_the_date_row_is_reported_once(workdir, warnings):
     assert warnings() == [
         'Manual report (sheet "MSC"), date row 4, cell G4: 2025-11-27 is not the next day (expected 2026-11-27)'
     ]
-    assert len(outputs(workdir, "* MSC * Attendance .xlsx")) == 3
+    assert len(outputs(workdir, "* MSC * Attendance .xlsx")) == 2  # PTM and TMP; no PM data
 
 
 def test_empty_cell_in_the_date_row_is_reported_once(workdir, warnings):

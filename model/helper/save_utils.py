@@ -129,9 +129,11 @@ def save_target_workbooks(
     filename_suffix: str = ".xlsx",
     name_template_single: str = "{date} {template} {code} {type} {suffix}",
     name_template_range: str = "{start} to {end} {template} {code} {type} {suffix}",
-):
-    """Save multiple target workbooks to `output_dir`.
+) -> list[Path]:
+    """Save multiple target workbooks to `output_dir`. Returns the paths saved.
 
+    - A workbook with only its header row (the company has no data in the period)
+      isn't saved; the log says so.
     - Ensures `output_dir` exists (creates if necessary).
     - Builds filenames using provided templates.
     - Uses `save_workbook_with_fallback` for robust saving.
@@ -148,6 +150,10 @@ def save_target_workbooks(
     failures: list[tuple[Path, Exception]] = []
 
     for code, twb in targets.items():
+        if twb.active.max_row <= 1:  # the header row only
+            period = f"on {date_start_str}" if date_start_str == date_end_str else f"from {date_start_str} to {date_end_str}"
+            logger.info("%s: no data %s, so no file was saved.", code, period)
+            continue
         out_path = output_dir / f"{code}{filename_suffix}"
         try:
             if date_end_str == date_start_str:
@@ -183,3 +189,4 @@ def save_target_workbooks(
 
     if failures:
         raise WorkbookSaveError(failures, saved)
+    return saved

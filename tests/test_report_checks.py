@@ -4,6 +4,7 @@ Each test edits a copy of a sample workbook in its temporary folder.
 """
 
 import json
+import logging
 
 import pytest
 
@@ -186,7 +187,7 @@ def test_name_repeated_on_every_row_still_runs(workdir):
     assert compare == expected_rows("overtime_compare_msc")
 
 
-def test_sheet_with_no_data_still_runs(workdir):
+def test_sheet_with_no_data_still_runs(workdir, caplog):
     def edit(wb):
         ws = wb["TMP"]
         for rng in [r for r in ws.merged_cells.ranges if r.min_row >= 9]:
@@ -195,9 +196,11 @@ def test_sheet_with_no_data_still_runs(workdir):
             for cell in row:
                 cell.value = None
     edit_workbook(workdir / "overtime_msc.xlsx", edit)
-    extract, _ = run_overtime(workdir)
-    [tmp] = [rows for name, rows in extract.items() if " TMP " in name]
-    assert len(tmp) == 1  # header only
+    with caplog.at_level(logging.INFO):
+        extract, _ = run_overtime(workdir)
+    assert [name for name in extract if " TMP " in name] == []  # no data, so no file
+    assert [name for name in extract if " PTM " in name]
+    assert "TMP: no data from 2026-11-26 to 2026-12-25, so no file was saved." in caplog.messages
 
 
 # --- Attendance: ID without a name ------------------------------------------------
