@@ -99,7 +99,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Notes of a day with more than one overtime, joined
 - [x] "Empty notes use the row above" option
 - [x] "Check hours against start and finish" and "Check overtime against shift hours" options
-- [ ] Checks: tests, existing templates behave as today, a run on the sample report
+- [x] Checks: tests, existing templates behave as today, a run on the sample report
 
 ## PR 16: No empty output files
 - [ ] A company with no rows isn't saved, with a line in the log; the message when nothing is saved
