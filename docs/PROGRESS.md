@@ -96,7 +96,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Checks: tests, saved outputs unchanged, a run on the sample report
 
 ## PR 15: Overtime notes and template options
-- [ ] Notes of a day with more than one overtime, joined
+- [x] Notes of a day with more than one overtime, joined
 - [ ] "Empty notes use the row above" option
 - [ ] "Check hours against start and finish" and "Check overtime against shift hours" options
 - [ ] Checks: tests, existing templates behave as today, a run on the sample report
@@ -104,3 +104,14 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 ## PR 16: No empty output files
 - [ ] A company with no rows isn't saved, with a line in the log; the message when nothing is saved
 - [ ] Checks: tests, and the changed saved outputs reviewed
+
+## PR 17: Department Check without "Not in HRIS"
+- [ ] Remove the "Not in HRIS" sheet; the log line, the tab subtitle and the README
+- [ ] Checks: tests, and the changed saved output reviewed
+
+## PR 18: Log look
+- [ ] Log lines carry their parts (sheet, row, employee, date, message); the log file unchanged
+- [ ] The Log panel: run and sheet headings, indented lines, warning columns, saved files and the last line
+- [ ] Colours in light and dark mode
+- [ ] From the PR 14 run: "employee blocks", the HRIS rows read, the Department Check's attendance rows read
+- [ ] Checks: tests, and a run in the app on the sample report

@@ -304,6 +304,15 @@ class BaseProcessor:
             return f'Overtime report (sheet "{sheet}"), rows {earlier[1]} and {row}'
         return f'Overtime report, sheet "{earlier[0]}" row {earlier[1]} and sheet "{sheet}" row {row}'
 
+    @staticmethod
+    def add_note(notes: list[str], note: str) -> None:
+        """Add an overtime row's Keterangan to its day's notes: in report order, each once, empties left out.
+
+        The output's Keterangan is the notes joined with "; ".
+        """
+        if note and note not in notes:
+            notes.append(note)
+
     def check_overtime_row(
         self, ws: Worksheet, row: int, settings: OvertimeSettings, employee: str,
         date_start_str: str, date_end_str: str,

@@ -156,6 +156,7 @@ class OvertimeComparator(BaseProcessor):
             key = f"{formatted_date}_{employee_id}"
             if key in self.overtime_index:
                 self.overtime_index[key]["overtime"] += overtime
+                self.add_note(self.overtime_index[key]["notes"], notes)  # the day's notes, joined
                 continue
             
             self.overtime_index[key] = {
@@ -167,7 +168,7 @@ class OvertimeComparator(BaseProcessor):
                 "overtime": overtime,
                 "time_in": timein,
                 "time_out": timeout,
-                "notes": notes,
+                "notes": [notes] if notes else [],  # joined with "; " in the output
                 "company_code": sheet_company_code
             }
                 
@@ -260,7 +261,7 @@ class OvertimeComparator(BaseProcessor):
                 record["overtime"],
                 record["time_in"],
                 record["time_out"],
-                record["notes"]
+                "; ".join(record["notes"]),
             ])
             if last_row_of.get(record["employee_id"]) == key:
                 for new_record in new_rows.pop(record["employee_id"], []):

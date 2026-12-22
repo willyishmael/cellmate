@@ -437,6 +437,56 @@ Approved by William on 2026-12-22. From William's notes after using the app.
 ### Tests
 - The sample runs no longer save the empty PM files; the saved outputs in `tests/expected/` lose them (reviewed with `pytest --update-expected`). The log line, and the message when nothing is saved.
 
+## PR 17: Department Check without "Not in HRIS"
+
+Approved by William on 2026-12-22.
+
+- Why: the HRIS overtime export lists only employees whose overtime was uploaded, so an employee with no overtime in the period shows as "Not in HRIS" when nothing is wrong.
+- The Department Check saves one sheet, "Overtime not in reports". The "Not in HRIS" sheet is removed.
+- The log's result line becomes `Overtime not in reports: 5 day(s).`
+- The tab's subtitle and the README say "Find HRIS overtime missing from the reports." instead of "...missing from the reports or from HRIS."
+- Not changed: how the reports and HRIS are read, the warnings, and the "Overtime not in reports" sheet.
+
+### Tests
+- The "Not in HRIS" tests are removed. The saved output in `tests/expected/` loses that sheet (reviewed with `pytest --update-expected`).
+
+## PR 18: Log look
+
+Approved by William on 2026-12-22. After PR 16, so its new log lines get the new look too.
+
+- Why: today each log line is a long sentence that repeats the sheet, row and employee, so the warnings are hard to scan.
+- Only the Log panel changes. The log file (`cellmate.log`) keeps one full sentence per line, with the time, so it can still be searched and sent as it is.
+
+### Layout
+Indented, in columns, without lines:
+- Each run starts with a heading: the job and the time (e.g. `Overtime · Extract 17:40:21`). Below it: the files, the period and the template. The time shows only here.
+- Each sheet read gets a heading (`Sheet PTM · company PTM`, `HRIS export · sheet Rekap Lembur`), with its lines indented below it.
+- Rows read: `Rows read  9 to 35 · 27 rows · last row from column K · 11 employee blocks`.
+- A warning about a row is one line of columns: row, employee ID, name, date, then what's wrong. A second warning on the same row goes below it with those columns left empty. Long text wraps inside its column.
+- Saved files: the folder once, then each file name. PR 16's "no file was saved" lines go here too.
+- A last line: `Done · 3 files saved · 8 warnings to check`, or `Stopped · nothing saved`.
+- Lines without a column layout (e.g. the save fallbacks) show as text, indented under the current heading.
+
+### Colours
+The same meaning in light and dark mode:
+- Blue: a run's heading.
+- Grey: labels and details.
+- Amber ▲: a warning. The run still finished. The amber is on the row marker; the warning text is in the normal colour (today the whole line is orange).
+- Red ✕: the run stopped.
+- Green ✓: a saved file.
+- The last line is green with no warnings, amber with warnings, red when stopped.
+
+### Also, from the PR 14 run
+- Overtime's rows-read line says "employee blocks", since a repeated employee counts twice.
+- The HRIS export logs its rows read like the reports do (today `Data rows: 2 to 20, Columns: 8 to 37`).
+- The Department Check logs the attendance rows read, as Extract does.
+
+### Not changed
+- What is checked and warned, the message at the end of a run, and the outputs.
+
+### Tests
+- The panel on the sample runs: the headings, indentation, columns and colours; a warning's text unchanged in the log file; a run that stops.
+
 ## Dropped
 - #6 sort exported data.
 - Open folder button.
