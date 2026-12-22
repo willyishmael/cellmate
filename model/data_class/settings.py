@@ -5,6 +5,8 @@ from dataclasses import dataclass
 # The checkbox label is the key in words: "Empty notes use the row above".
 OVERTIME_OPTIONS = {
     "empty_notes_use_the_row_above": True,
+    "check_hours_against_start_and_finish": True,
+    "check_overtime_against_shift_hours": True,
 }
 
 @dataclass
@@ -37,7 +39,10 @@ class OvertimeSettings:
     ovt_hour_col: int
     ovt_col: int
     notes_col: int
+    # The options in OVERTIME_OPTIONS
     empty_notes_use_the_row_above: bool = True  # else an empty Keterangan stays empty
+    check_hours_against_start_and_finish: bool = True  # the overtime check: start to finish = hours (J)
+    check_overtime_against_shift_hours: bool = True  # the overtime check: overtime outside the shift
     
 @dataclass
 class HrisSettings:

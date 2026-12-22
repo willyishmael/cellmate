@@ -71,8 +71,7 @@ class BaseProcessor:
             ovt_hour_col=ovt_hour_col,
             ovt_col=ovt_col,
             notes_col=notes_col,
-            empty_notes_use_the_row_above=settings.get(
-                "empty_notes_use_the_row_above", OVERTIME_OPTIONS["empty_notes_use_the_row_above"]),
+            **{key: settings.get(key, default) for key, default in OVERTIME_OPTIONS.items()},
         )
 
         return self.overtime_settings
@@ -325,7 +324,9 @@ class BaseProcessor:
 
         Every row of the report is checked, whatever dates are selected: the date
         against the payroll period (26th to 25th), the hours against the start and
-        finish times, and the total against the hours times the multiplier.
+        finish times, the total against the hours times the multiplier, and the
+        overtime against the shift's hours. The template's options can turn off the
+        start-and-finish and the shift-hours checks.
         """
         period = payroll_period(date_start_str, date_end_str)
         for message in check_overtime_row(ws, row, settings, employee, date_start_str, period):

@@ -98,7 +98,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 ## PR 15: Overtime notes and template options
 - [x] Notes of a day with more than one overtime, joined
 - [x] "Empty notes use the row above" option
-- [ ] "Check hours against start and finish" and "Check overtime against shift hours" options
+- [x] "Check hours against start and finish" and "Check overtime against shift hours" options
 - [ ] Checks: tests, existing templates behave as today, a run on the sample report
 
 ## PR 16: No empty output files

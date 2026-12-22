@@ -192,13 +192,13 @@ def check_overtime_row(
         if parsed is None:
             problems.append(f'{where}: "{_show(hours_text)}" in column {letter(settings.ovt_hour_col)} can\'t be read as hours')
 
-    # 3. Hours = finish - start (past midnight when the finish is earlier)
+    # 3. Hours = finish - start (past midnight when the finish is earlier), if the template checks it
     if parsed and not _empty(start) and not _empty(finish):
         begin, end = parse_clock(start), parse_clock(finish)
         if begin is None or end is None:
             bad, col = (start, settings.ovt_start_col) if begin is None else (finish, settings.ovt_end_col)
             problems.append(f'{where}: the time "{_show(bad)}" in column {letter(col)} can\'t be read')
-        else:
+        elif settings.check_hours_against_start_and_finish:
             worked = end - begin if end >= begin else end + 24 - begin
             if abs(worked - parsed[0]) > TOLERANCE:
                 problems.append(
@@ -218,7 +218,8 @@ def check_overtime_row(
                 f"but {_show(hours_text)} makes {_show(round(expected, 2))}"
             )
 
-    # 5. The shift is one Cellmate knows, and the overtime is outside its working hours
+    # 5. The shift is one Cellmate knows, and (if the template checks it) the overtime is
+    #    outside its working hours
     if not _empty(shift):
         key = shift_key(shift)
         if key not in SHIFTS:
@@ -226,7 +227,7 @@ def check_overtime_row(
                 f'{where}: shift "{_show(shift)}" isn\'t one Cellmate knows ({", ".join(SHIFTS)}), '
                 "so its hours weren't checked and Time In and Time Out are empty"
             )
-        else:
+        elif settings.check_overtime_against_shift_hours:
             begin, end = parse_clock(start), parse_clock(finish)  # empty or unreadable: warned above
             _, shift_from, shift_to = SHIFTS[key]
             if begin is not None and end is not None and begin != end:
