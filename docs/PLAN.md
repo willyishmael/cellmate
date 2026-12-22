@@ -346,6 +346,97 @@ Approved by William on 2026-12-21. Needs PR 12.
 - Picking the setup file from a release, the size and checksum check, and the failure messages, on fake release data (no internet).
 - On a Windows PC (William), after this PR is merged and 2.10.1 is published: install 2.10.1, start it with `APP_VERSION=2.10.0`, click Update now, and check it updates and reopens with templates kept. A problem is fixed in 2.10.2.
 
+## PR 14: Overtime report checks
+
+Approved by William on 2026-12-22. From William's notes after using the app.
+
+- Why: the overtime report is typed by hand, and some mistakes pass without a word: a second block for the same employee in one sheet (hours counted twice), a block with another employee's ID or name, rows that are only partly filled (Extract skips them), and overtime typed inside the employee's own shift. It's also hard to tell which rows Cellmate read.
+- All warnings are in the log only, like the overtime row check. Extract, Compare and the Department Check still run, and the outputs don't change.
+
+### Rows read
+- Overtime and OPTDRV Overtime log the rows they read for each sheet, like Attendance: e.g. `Sheet "TMP": data rows 9 to 40 (32 rows, last row from column K), 12 employees`.
+- Added at William's request on 2026-12-22: Attendance's line (Extract and Compare) also gives the number of rows and employees, e.g. `Sheet "MSC": data rows 5 to 30 (26 rows, last row from column A), 24 employees, columns 7 to 36`. Employees = rows with an ID; those on the ignore list are counted separately ("2 ignored").
+
+### Repeated employees, inside one sheet
+Each warning names the sheet, both rows, the ID and the name:
+- **The same employee twice** (same ID and name in two blocks): e.g. `Overtime report (sheet "TMP"), rows 9 and 40: OBI-90040326 KARYAWAN 04 has two blocks. Their hours on the same day are added together.`
+- **Same ID, different name:** e.g. `rows 9 and 40: OBI-90040326 is KARYAWAN 04 in one and KARYAWAN 05 in the other.`
+- **Same name, different ID:** e.g. `rows 9 and 40: KARYAWAN 04 has ID OBI-90040326 in one and OBI-90040327 in the other.`
+
+### Repeated employees, across sheets
+- The same employee in two sheets: no warning (expected; some need a separate sheet).
+- Same ID with a different name, or same name with a different ID, in another sheet: the same kind of warning, naming both sheets.
+- Names are compared ignoring capitals and extra spaces. Each pair is warned once per run.
+
+### Rows not filled completely
+- A row counts as started when its shift, start, finish, hours (J) or total (K) is filled in.
+- A started row with any of date, shift, start, finish, hours or total empty gets one warning listing what's missing, e.g. `row 15, OBI-90040326 KARYAWAN 04, 2026-12-02: start and total (K) are empty, so the row was skipped`.
+- "Skipped" is said when Extract and Compare leave the row out, which they do today when the shift, hours or total is empty. Keterangan may be empty.
+- This replaces today's separate "no date" warning, so a row gets one message.
+
+### Overtime inside the shift
+- Added at William's request on 2026-12-22.
+- Shift hours: SIANG (and PAGI) 07:00 to 18:00, MALAM 19:00 to 06:00. These are the hours Cellmate already uses for Time In and Time Out, kept in one place.
+- When a row's overtime start to finish overlaps its shift's hours, a warning says which part, e.g. `row 15, OBI-90040326 KARYAWAN 04, 2026-12-02: overtime 16:00 to 20:00 overlaps the SIANG shift (07:00 to 18:00) from 16:00 to 18:00`.
+- Starting or finishing exactly at the shift's edge is fine (e.g. SIANG overtime from 18:00, MALAM overtime until 19:00).
+- No check when the start or finish is empty or can't be read (those are warned already).
+- A shift name Cellmate doesn't know gets its own warning, e.g. `row 15, OBI-90040326 KARYAWAN 04, 2026-12-02: shift "SORE" isn't one Cellmate knows (SIANG, PAGI, MALAM), so its hours weren't checked and Time In and Time Out are empty`. Capitals and extra spaces don't matter ("Siang " = "SIANG").
+
+### Not changed
+- How hours are added up, which rows are skipped, and the output files.
+
+### Tests
+- On copies of the sample report: the rows-read line for Attendance, Overtime and OPTDRV Overtime; each repeated-employee case warned once; the same employee in two sheets not warned; partly filled rows listing what's missing, and whether skipped.
+- Shift overlap: SIANG and MALAM overtime inside the shift warned with the overlapping part; overtime touching the shift's edge and past midnight (MALAM) not warned.
+- An unknown shift name warned once per row; "Siang " not warned.
+- The saved outputs in `tests/expected/` unchanged.
+
+## PR 15: Overtime notes and template options
+
+Approved by William on 2026-12-22. From William's notes after using the app.
+
+- Why: two things Cellmate assumes about the overtime report aren't always true.
+- Three checkboxes on the Overtime tab, saved in the template. All are ticked for existing templates, so nothing changes until they're unticked. The Templates tab shows them under Options.
+
+### "Empty notes use the row above"
+- Ticked (today): an empty Keterangan takes the note from the row above in the same employee's block, as if the cell were merged.
+- Unticked: an empty Keterangan stays empty.
+- Affects the Keterangan column in Extract and Compare.
+
+### Notes of a day with more than one overtime
+- Added at William's request on 2026-12-22.
+- Today, when an employee has more than one overtime row on the same day, Extract and Compare add the hours into one row but keep only the first row's Keterangan.
+- Instead, the Keterangan joins the day's notes in report order, separated by "; ", each note once: e.g. "GANTI KRAN; LAS PIPA". Empty notes are left out.
+- The same for a day split across two sheets of the same company.
+- In the sample report the one such day (KARYAWAN 07, 2026-11-30) has the same note twice, so its output doesn't change.
+
+### "Check hours against start and finish"
+- Ticked (today): the overtime check warns when the start and finish don't match the hours in column J (e.g. "18:00 to 19:00 is 1 hours, but column J says 2(X2)").
+- Unticked: that check is skipped, for reports where the times include a break (e.g. 11:00 to 18:00 written as 6(X2)). The other checks stay: date, readable hours, and total = hours × multiplier.
+- Also used by the Department Check, which reads the same template.
+
+### "Check overtime against shift hours"
+- Added at William's request on 2026-12-22.
+- Ticked: the shift check from PR 14 warns when overtime overlaps the shift's hours.
+- Unticked: that check is skipped. An unknown shift name is still warned, because its Time In and Time Out are left empty.
+- Also used by the Department Check.
+
+### Tests
+- Each option ticked and unticked on a copy of the sample report; existing templates without the options behave as today; Save stores them.
+- A day with two rows and different notes gets both, joined; the same note twice appears once; an empty note is left out.
+
+## PR 16: No empty output files
+
+Approved by William on 2026-12-22. From William's notes after using the app.
+
+- Why: a company with no data in the selected dates still gets a file with only the header row.
+- Extract and Compare on Attendance, Overtime and OPTDRV Overtime: a company with no rows isn't saved. The log says so, e.g. `PM: no data from 2026-11-26 to 2026-12-25, so no file was saved.`
+- When no company has data, nothing is saved and the message at the end says so instead of "completed successfully".
+- Not changed: the Department Check, which saves one file whose empty lists mean nothing is missing.
+
+### Tests
+- The sample runs no longer save the empty PM files; the saved outputs in `tests/expected/` lose them (reviewed with `pytest --update-expected`). The log line, and the message when nothing is saved.
+
 ## Dropped
 - #6 sort exported data.
 - Open folder button.

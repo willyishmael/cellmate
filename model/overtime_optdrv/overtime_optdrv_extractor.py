@@ -87,6 +87,10 @@ class OvertimeOptdrvExtractor(BaseProcessor):
         start_col, end_col = self.find_period_columns(
             ws, "manual report", header_dates, settings.date_header_row, date_start_str, date_end_str
         )
+        employees, _ = self.count_employees(ws, settings.data_start_row, last_data_row, settings.employee_id_col)
+        self.log_rows_read(
+            ws, settings.data_start_row, last_data_row, settings.row_counter_col, employees, columns=(start_col, end_col)
+        )
         
         for row in range(settings.data_start_row, last_data_row + 1):
             company_code = ws.cell(row=row, column=settings.company_code_col).value

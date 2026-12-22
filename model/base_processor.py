@@ -302,6 +302,41 @@ class BaseProcessor:
                 expected = d
             expected = expected + timedelta(days=1) if expected is not None else None
 
+    def count_employees(
+        self, ws: Worksheet, first_row: int, last_row: int, id_col: int, ignore_list: list[str] = (),
+    ) -> tuple[int, int]:
+        """(rows with an employee ID, of those the ones on the ignore list), for a one-row-per-employee sheet."""
+        employees = ignored = 0
+        for row in range(first_row, last_row + 1):
+            emp_id = ws.cell(row=row, column=id_col).value
+            if emp_id is None or str(emp_id).strip() == "":
+                continue
+            if str(emp_id).strip() in ignore_list:
+                ignored += 1
+            else:
+                employees += 1
+        return employees, ignored
+
+    def log_rows_read(
+        self, ws: Worksheet, first_row: int, last_row: int, counter_col: int, employees: int,
+        ignored: int = 0, columns: tuple[int, int] | None = None,
+    ) -> None:
+        """Log the rows read from a report sheet, so the template's rows can be checked against it.
+
+        e.g. 'Sheet "MSC": data rows 5 to 30 (26 rows, last row from column A), 24 employees, columns 7 to 36'
+        """
+        rows = last_row - first_row + 1
+        parts = [
+            f'Sheet "{ws.title}": data rows {first_row} to {last_row} '
+            f"({rows} row{'' if rows == 1 else 's'}, last row from column {get_column_letter(counter_col)})",
+            f"{employees} employee{'' if employees == 1 else 's'}",
+        ]
+        if ignored:
+            parts.append(f"{ignored} ignored")
+        if columns:
+            parts.append(f"columns {columns[0]} to {columns[1]}")
+        logger.info(", ".join(parts))
+
     def check_employee_name(self, ws: Worksheet, row: int, name_col: int, name) -> None:
         """Raise ValueError when a report row has an employee ID but no name."""
         if name is None or str(name).strip() == "":

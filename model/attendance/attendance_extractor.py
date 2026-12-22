@@ -87,7 +87,12 @@ class AttendanceExtractor(BaseProcessor):
             ws, "manual report", header_dates, settings.date_header_row, date_start_str, date_end_str
         )
             
-        logger.info("Data rows: %s to %s, Columns: %s to %s", settings.data_start_row, last_data_row, start_col, end_col)
+        employees, ignored = self.count_employees(
+            ws, settings.data_start_row, last_data_row, settings.employee_id_col, settings.ignore_list
+        )
+        self.log_rows_read(
+            ws, settings.data_start_row, last_data_row, settings.row_counter_col, employees, ignored, (start_col, end_col)
+        )
         
         # Process each row of data
         for row in range(settings.data_start_row, last_data_row + 1):
