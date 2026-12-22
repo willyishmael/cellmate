@@ -14,6 +14,7 @@ SAMPLE_WARNINGS = [
     "18:00 to 22:00 is 4 hours, but column J says 3(X2)",
     'Overtime report (sheet "PTM"), row 25, OBI-9100223 KARYAWAN 10, 2026-12-04: '
     "total in column K is 4, but 3(X2) makes 6",
+    'Overtime report (sheet "PTM"), row 27, OBI-91120325 KARYAWAN 12, 2026-12-05: finish (I) is empty',
     'Overtime report (sheet "PTM"), row 27, OBI-91120325 KARYAWAN 12, 2026-12-05: '
     "total in column K is 0, but 3 makes 3",
     'Overtime report (sheet "PTM"), row 30, OBI-91130625 KARYAWAN 13: '
@@ -33,8 +34,8 @@ def extract(workdir, start=START, end=END):
 
 
 def set_row_21(workdir, **cells):
-    """Change KARYAWAN 08's row (PTM row 21): date F, start H, finish I, hours J, total K."""
-    columns = {"date": "F", "start": "H", "finish": "I", "hours": "J", "total": "K"}
+    """Change KARYAWAN 08's row (PTM row 21): date F, shift G, start H, finish I, hours J, total K."""
+    columns = {"date": "F", "shift": "G", "start": "H", "finish": "I", "hours": "J", "total": "K"}
     def edit(wb):
         for key, value in cells.items():
             wb["PTM"][f"{columns[key]}21"] = value
@@ -78,7 +79,7 @@ def test_rows_that_add_up_give_no_warning(workdir, warnings, cells):
     ({"hours": "4 jam"}, ', 2026-12-03: "4 jam" in column J can\'t be read as hours'),
     ({"finish": "jam 10"}, ', 2026-12-03: the time "jam 10" in column I can\'t be read'),
     ({"total": "delapan"}, ', 2026-12-03: the total "delapan" in column K can\'t be read'),
-    ({"date": None}, ": no date in column F"),
+    ({"date": None}, ": date (F) is empty, so the row was skipped"),
     ({"date": "tgl 3"}, ': the date "tgl 3" in column F can\'t be read'),
     ({"date": datetime(2026, 11, 25)},
      ": date 2026-11-25 is outside the payroll period 2026-11-26 to 2026-12-25, so it was skipped"),
@@ -87,6 +88,77 @@ def test_rows_that_dont_add_up_are_reported(workdir, warnings, cells, message):
     set_row_21(workdir, **cells)
     extract(workdir)
     assert ROW_21 + message in warnings()
+
+
+# --- rows not filled completely ---------------------------------------------------------------
+
+
+@pytest.mark.parametrize("cells, message", [
+    ({"start": None}, ", 2026-12-03: start (H) is empty"),
+    ({"total": None}, ", 2026-12-03: total (K) is empty, so the row was skipped"),
+    ({"start": None, "total": None}, ", 2026-12-03: start (H) and total (K) are empty, so the row was skipped"),
+    ({"date": None, "start": None, "finish": None},
+     ": date (F), start (H) and finish (I) are empty, so the row was skipped"),
+])
+def test_rows_not_filled_completely(workdir, warnings, cells, message):
+    set_row_21(workdir, **cells)
+    extract(workdir)
+    assert [w for w in warnings() if w.startswith(ROW_21) and "empty" in w] == [ROW_21 + message]
+
+
+def test_a_row_with_only_a_start_is_flagged(workdir, warnings):
+    def edit(wb):
+        wb["PTM"]["H24"] = time(18, 0)  # an empty row between blocks gets a start time
+    edit_workbook(workdir / "overtime_msc.xlsx", edit)
+    extract(workdir)
+    assert [w for w in warnings() if ", row 24," in w] == [
+        'Overtime report (sheet "PTM"), row 24, OBI-90090626 KARYAWAN 09: '
+        "date (F), shift (G), finish (I) and hours (J) are empty, so the row was skipped"]  # K has a 0
+
+
+def test_empty_rows_and_a_zero_total_alone_arent_flagged(workdir, warnings):
+    """The sample's TMP row 23 has only a total of 0 (the formula of an empty last row)."""
+    extract(workdir)
+    assert not [w for w in warnings() if '(sheet "TMP"), row 23' in w]
+
+
+# --- overtime inside the shift, and shift names ------------------------------------------------
+
+
+@pytest.mark.parametrize("cells, inside", [
+    ({"start": time(16, 0), "hours": "6(X2)", "total": 12}, "overtime 16:00 to 22:00 overlaps the SIANG shift "
+     "(07:00 to 18:00) from 16:00 to 18:00"),
+    ({"shift": "MALAM", "start": time(5, 0), "finish": time(8, 0), "hours": "3(X2)", "total": 6},
+     "overtime 05:00 to 08:00 overlaps the MALAM shift (19:00 to 06:00) from 05:00 to 06:00"),
+    ({"shift": "MALAM", "start": time(17, 0), "finish": time(20, 0), "hours": "3(X2)", "total": 6},
+     "overtime 17:00 to 20:00 overlaps the MALAM shift (19:00 to 06:00) from 19:00 to 20:00"),
+    ({"shift": "PAGI", "start": time(17, 0), "finish": time(8, 0), "hours": "15(X2)", "total": 30},
+     "overtime 17:00 to 08:00 overlaps the PAGI shift (07:00 to 18:00) from 17:00 to 18:00 and 07:00 to 08:00"),
+])
+def test_overtime_inside_the_shift(workdir, warnings, cells, inside):
+    set_row_21(workdir, **cells)
+    extract(workdir)
+    assert [w for w in warnings() if w.startswith(ROW_21)] == [f"{ROW_21}, 2026-12-03: {inside}"]
+
+
+@pytest.mark.parametrize("cells", [
+    {},                                                                                  # SIANG from 18:00
+    {"shift": "MALAM", "start": time(6, 0), "finish": time(9, 0), "hours": "3(X2)", "total": 6},   # MALAM until 06:00
+    {"shift": "MALAM", "start": time(13, 0), "finish": time(19, 0), "hours": "6(X2)", "total": 12},  # until 19:00
+    {"shift": "Siang ", "start": time(18, 0)},                                           # capitals and spaces
+])
+def test_overtime_outside_the_shift(workdir, warnings, cells):
+    set_row_21(workdir, **cells)
+    extract(workdir)
+    assert not [w for w in warnings() if w.startswith(ROW_21)]
+
+
+def test_unknown_shift_name(workdir, warnings):
+    set_row_21(workdir, shift="SORE", start=time(7, 0), finish=time(11, 0))  # inside SIANG's hours, but not checked
+    extract(workdir)
+    assert [w for w in warnings() if w.startswith(ROW_21)] == [
+        f'{ROW_21}, 2026-12-03: shift "SORE" isn\'t one Cellmate knows (SIANG, PAGI, MALAM), '
+        "so its hours weren't checked and Time In and Time Out are empty"]
 
 
 def test_warnings_dont_stop_the_run(workdir, warnings):

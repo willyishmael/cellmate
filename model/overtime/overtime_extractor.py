@@ -61,6 +61,7 @@ class OvertimeExtractor(BaseProcessor):
         date_end_str: str
     ) -> dict[str, dict]:
         overtime_index: dict[str, dict] = {}
+        seen_blocks: list[tuple[str, int, str, str]] = []  # every sheet's employee blocks, for check_repeated_employees
         for ws in source_ws:
             # Determine company code by ws title
             ws_title = ws.title
@@ -87,6 +88,8 @@ class OvertimeExtractor(BaseProcessor):
 
             # Rows with an ID start a new employee -> (ID, name); stops if the first data row has no ID
             blocks = self.find_overtime_blocks(ws, settings, last_data_row)
+            self.log_rows_read(ws, settings.data_start_row, last_data_row, settings.row_counter_col, len(blocks))
+            self.check_repeated_employees(ws, blocks, seen_blocks)
 
             for row in range(settings.data_start_row, last_data_row + 1):
                 if row in blocks:

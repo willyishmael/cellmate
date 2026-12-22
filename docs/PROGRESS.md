@@ -86,4 +86,21 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Update now on the Settings tab (Windows)
 - [x] Tests on fake release data
 - [x] Version 2.10.1
-- [ ] William's Windows update check, after 2.10.1 is published (ticked in a later PR)
+- [x] William's Windows update check, after 2.10.1 is published (ticked in a later PR)
+
+## PR 14: Overtime report checks
+- [x] Rows read: row and employee counts for Attendance, Overtime and OPTDRV Overtime
+- [x] Repeated employees, inside one sheet and across sheets
+- [x] Rows not filled completely
+- [x] Overtime inside the shift, and unknown shift names
+- [x] Checks: tests, saved outputs unchanged, a run on the sample report
+
+## PR 15: Overtime notes and template options
+- [ ] Notes of a day with more than one overtime, joined
+- [ ] "Empty notes use the row above" option
+- [ ] "Check hours against start and finish" and "Check overtime against shift hours" options
+- [ ] Checks: tests, existing templates behave as today, a run on the sample report
+
+## PR 16: No empty output files
+- [ ] A company with no rows isn't saved, with a line in the log; the message when nothing is saved
+- [ ] Checks: tests, and the changed saved outputs reviewed
