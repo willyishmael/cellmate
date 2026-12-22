@@ -1,4 +1,4 @@
-"""Checks on one row of the overtime report: its date, its hours and its total.
+"""Checks on one row of the overtime report: its date, its columns, its hours, its total and its shift.
 
 The report is typed by hand, so each check only reports; nothing is changed.
 """
@@ -15,6 +15,35 @@ from model.data_class.settings import OvertimeSettings
 from model.helper.date_utils import format_date, try_parse_date
 
 TOLERANCE = 0.01  # hours
+
+# Each shift's status and working hours. Extract and Compare use them for Status, Time In and
+# Time Out; the overtime check warns when overtime falls inside them.
+SHIFTS = {
+    "SIANG": ("Hadir (H)", "07:00", "18:00"),
+    "PAGI": ("Hadir (H)", "07:00", "18:00"),
+    "MALAM": ("Hadir shift malam (HM)", "19:00", "06:00"),
+}
+
+
+def shift_key(shift) -> str:
+    """A shift cell as a key of SHIFTS: "Siang " -> "SIANG"."""
+    return str(shift).strip().upper()
+
+
+def shift_overlap(begin: float, end: float, shift_start: float, shift_end: float) -> list[tuple[float, float]]:
+    """The parts of overtime begin-end that fall inside a shift, as (from, to) clock hours.
+
+    Both may run past midnight (the end earlier than the start). Touching the shift's edge
+    isn't an overlap.
+    """
+    ot_end = end if end > begin else end + 24
+    length = (shift_end - shift_start) % 24
+    parts = []
+    for start in (shift_start - 24, shift_start, shift_start + 24):
+        lo, hi = max(begin, start), min(ot_end, start + length)
+        if hi - lo > TOLERANCE:
+            parts.append((lo % 24, hi % 24))
+    return parts
 
 # "4", "4(X2)", "3,5 (x2)", "3.5(X1)"
 _HOURS = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(?:\(\s*[xX]\s*(\d+(?:[.,]\d+)?)\s*\))?$")
@@ -188,4 +217,24 @@ def check_overtime_row(
                 f"{where}: total in column {letter(settings.ovt_col)} is {_show(value)}, "
                 f"but {_show(hours_text)} makes {_show(round(expected, 2))}"
             )
+
+    # 5. The shift is one Cellmate knows, and the overtime is outside its working hours
+    if not _empty(shift):
+        key = shift_key(shift)
+        if key not in SHIFTS:
+            problems.append(
+                f'{where}: shift "{_show(shift)}" isn\'t one Cellmate knows ({", ".join(SHIFTS)}), '
+                "so its hours weren't checked and Time In and Time Out are empty"
+            )
+        else:
+            begin, end = parse_clock(start), parse_clock(finish)  # empty or unreadable: warned above
+            _, shift_from, shift_to = SHIFTS[key]
+            if begin is not None and end is not None and begin != end:
+                parts = shift_overlap(begin, end, parse_clock(shift_from), parse_clock(shift_to))
+                if parts:
+                    inside = " and ".join(f"{_clock_text(a)} to {_clock_text(b)}" for a, b in parts)
+                    problems.append(
+                        f"{where}: overtime {_clock_text(begin)} to {_clock_text(end)} overlaps the {key} shift "
+                        f"({shift_from} to {shift_to}) from {inside}"
+                    )
     return problems
