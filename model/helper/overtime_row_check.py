@@ -92,6 +92,19 @@ def _show(value) -> str:
     return str(value).strip()
 
 
+# The columns a filled-in row needs, in report order: (name, settings attribute).
+ROW_FIELDS = (
+    ("date", "date_col"), ("shift", "shift_col"), ("start", "ovt_start_col"),
+    ("finish", "ovt_end_col"), ("hours", "ovt_hour_col"), ("total", "ovt_col"),
+)
+# Extract and Compare leave a row out when one of these is empty.
+NEEDED_TO_READ = {"date", "shift", "hours", "total"}
+
+
+def _and_list(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
 def check_overtime_row(
     ws: Worksheet,
     row: int,
@@ -100,7 +113,11 @@ def check_overtime_row(
     date_start_str: str,
     period: tuple[date, date],
 ) -> list[str]:
-    """Problems with a filled-in overtime row, as messages for the log. Blank rows give none."""
+    """Problems with a filled-in overtime row, as messages for the log. Blank rows give none.
+
+    A row is filled in once its shift, start, finish, hours or total is (a total of 0 on its
+    own doesn't count: reports often end with an empty row whose total formula gives 0).
+    """
     cell = lambda col: ws.cell(row=row, column=col).value
     raw_date = cell(settings.date_col)
     shift = cell(settings.shift_col)
@@ -108,7 +125,7 @@ def check_overtime_row(
     finish = cell(settings.ovt_end_col)
     hours_text = cell(settings.ovt_hour_col)
     total = cell(settings.ovt_col)
-    if not (shift or total or hours_text):  # the same "filled-in" as Extract and Compare use
+    if all(_empty(v) for v in (shift, start, finish, hours_text)) and (_empty(total) or _number(total) == 0):
         return []
 
     where = f'Overtime report (sheet "{ws.title}"), row {row}, {employee or "no ID"}'
@@ -117,9 +134,7 @@ def check_overtime_row(
 
     # 1. The date, inside the payroll period
     row_date = None
-    if _empty(raw_date):
-        problems.append(f"{where}: no date in column {letter(settings.date_col)}")
-    else:
+    if not _empty(raw_date):
         try:
             row_date = try_parse_date(format_date(raw_date, date_start_str))
         except Exception:
@@ -134,6 +149,13 @@ def check_overtime_row(
     if row_date is not None:
         where = f"{where}, {row_date.isoformat()}"
 
+    # 2. Every column filled in; say when Extract and Compare leave the row out
+    missing = [name for name, attr in ROW_FIELDS if _empty(cell(getattr(settings, attr)))]
+    if missing:
+        named = [f"{name} ({letter(getattr(settings, attr))})" for name, attr in ROW_FIELDS if name in missing]
+        skipped = ", so the row was skipped" if NEEDED_TO_READ & set(missing) else ""
+        problems.append(f"{where}: {_and_list(named)} {'is' if len(named) == 1 else 'are'} empty{skipped}")
+
     # Column J: hours and multiplier
     parsed = None
     if not _empty(hours_text):
@@ -141,7 +163,7 @@ def check_overtime_row(
         if parsed is None:
             problems.append(f'{where}: "{_show(hours_text)}" in column {letter(settings.ovt_hour_col)} can\'t be read as hours')
 
-    # 2. Hours = finish - start (past midnight when the finish is earlier)
+    # 3. Hours = finish - start (past midnight when the finish is earlier)
     if parsed and not _empty(start) and not _empty(finish):
         begin, end = parse_clock(start), parse_clock(finish)
         if begin is None or end is None:
@@ -155,7 +177,7 @@ def check_overtime_row(
                     f"but column {letter(settings.ovt_hour_col)} says {_show(hours_text)}"
                 )
 
-    # 3. Total = hours x multiplier
+    # 4. Total = hours x multiplier
     if parsed and not _empty(total):
         value = _number(total)
         expected = parsed[0] * parsed[1]
