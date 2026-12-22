@@ -90,7 +90,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 
 ## PR 14: Overtime report checks
 - [x] Rows read: row and employee counts for Attendance, Overtime and OPTDRV Overtime
-- [ ] Repeated employees, inside one sheet and across sheets
+- [x] Repeated employees, inside one sheet and across sheets
 - [ ] Rows not filled completely
 - [ ] Overtime inside the shift, and unknown shift names
 - [ ] Checks: tests, saved outputs unchanged, a run on the sample report

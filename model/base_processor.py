@@ -252,6 +252,63 @@ class BaseProcessor:
                 )
         return blocks
 
+    def check_repeated_employees(
+        self, ws: Worksheet, blocks: dict[int, tuple[str, str]], seen: list[tuple[str, int, str, str]],
+    ) -> None:
+        """Warn about overtime report blocks that repeat an employee, or share an ID or a name (warn only).
+
+        blocks: this sheet's {first row: (ID, name)}. seen: (sheet, row, ID, name) of the blocks
+        read so far in this run, from this and earlier sheets; this sheet's blocks are added.
+        - Inside one sheet, the same employee twice is warned: their hours on the same day are
+          added together, which is usually a copy-paste mistake.
+        - The same employee in two sheets is expected, so not warned.
+        - The same ID with a different name, or the same name with a different ID, is warned
+          inside a sheet and across sheets.
+        Each block is warned against the first earlier block it matches, so each pair once.
+        """
+        def norm(name: str) -> str:
+            return " ".join(name.split()).upper()
+
+        def show(name: str) -> str:
+            return name or "(no name)"
+
+        for row, (emp_id, name) in sorted(blocks.items()):
+            twice = same_id = same_name = None
+            for other in seen:
+                o_sheet, o_row, o_id, o_name = other
+                ids_match, names_match = o_id == emp_id, norm(o_name) == norm(name)
+                if ids_match and names_match:
+                    if o_sheet == ws.title and twice is None:
+                        twice = other
+                elif ids_match and same_id is None:
+                    same_id = other
+                elif names_match and name and same_name is None:  # two blocks with no name aren't a match
+                    same_name = other
+
+            if twice:
+                logger.warning(
+                    f"{self._block_pair(ws.title, twice, row)}: {emp_id} {name} has two blocks. "
+                    "Their hours on the same day are added together."
+                )
+            if same_id:
+                logger.warning(
+                    f"{self._block_pair(ws.title, same_id, row)}: {emp_id} is {show(same_id[3])} in one "
+                    f"and {show(name)} in the other."
+                )
+            if same_name:
+                logger.warning(
+                    f"{self._block_pair(ws.title, same_name, row)}: {name} has ID {same_name[2]} in one "
+                    f"and {emp_id} in the other."
+                )
+            seen.append((ws.title, row, emp_id, name))
+
+    @staticmethod
+    def _block_pair(sheet: str, earlier: tuple[str, int, str, str], row: int) -> str:
+        """Where two blocks are: 'Overtime report (sheet "TMP"), rows 9 and 40', or both sheets."""
+        if earlier[0] == sheet:
+            return f'Overtime report (sheet "{sheet}"), rows {earlier[1]} and {row}'
+        return f'Overtime report, sheet "{earlier[0]}" row {earlier[1]} and sheet "{sheet}" row {row}'
+
     def check_overtime_row(
         self, ws: Worksheet, row: int, settings: OvertimeSettings, employee: str,
         date_start_str: str, date_end_str: str,

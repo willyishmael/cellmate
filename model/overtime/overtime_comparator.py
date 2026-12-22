@@ -20,6 +20,8 @@ class OvertimeComparator(BaseProcessor):
         self.report_employees: dict[str, dict] = {}
         # HRIS overtime on days with no manual row, for employees in the report
         self.hris_only: dict[str, dict] = {}
+        # Every sheet's employee blocks, for check_repeated_employees
+        self.seen_blocks: list[tuple[str, int, str, str]] = []
         
     def compare(
         self,
@@ -34,6 +36,7 @@ class OvertimeComparator(BaseProcessor):
         self.overtime_index = {}
         self.report_employees = {}
         self.hris_only = {}
+        self.seen_blocks = []
         
         overtime_settings = self.apply_overtime_settings(settings)
         # The "HRIS" template's layout; without one (as in the tests), today's layout
@@ -103,6 +106,7 @@ class OvertimeComparator(BaseProcessor):
         # Rows with an ID start a new employee -> (ID, name); stops if the first data row has no ID
         blocks = self.find_overtime_blocks(ws, settings, last_data_row)
         self.log_rows_read(ws, settings.data_start_row, last_data_row, settings.row_counter_col, len(blocks))
+        self.check_repeated_employees(ws, blocks, self.seen_blocks)
 
         for row in range(settings.data_start_row, last_data_row + 1):
             if row in blocks:
