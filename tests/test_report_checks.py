@@ -4,6 +4,7 @@ Each test edits a copy of a sample workbook in its temporary folder.
 """
 
 import json
+import logging
 
 import pytest
 
@@ -186,7 +187,7 @@ def test_name_repeated_on_every_row_still_runs(workdir):
     assert compare == expected_rows("overtime_compare_msc")
 
 
-def test_sheet_with_no_data_still_runs(workdir):
+def test_sheet_with_no_data_still_runs(workdir, caplog):
     def edit(wb):
         ws = wb["TMP"]
         for rng in [r for r in ws.merged_cells.ranges if r.min_row >= 9]:
@@ -195,9 +196,11 @@ def test_sheet_with_no_data_still_runs(workdir):
             for cell in row:
                 cell.value = None
     edit_workbook(workdir / "overtime_msc.xlsx", edit)
-    extract, _ = run_overtime(workdir)
-    [tmp] = [rows for name, rows in extract.items() if " TMP " in name]
-    assert len(tmp) == 1  # header only
+    with caplog.at_level(logging.INFO):
+        extract, _ = run_overtime(workdir)
+    assert [name for name in extract if " TMP " in name] == []  # no data, so no file
+    assert [name for name in extract if " PTM " in name]
+    assert "TMP: no data from 2026-11-26 to 2026-12-25, so no file was saved." in caplog.messages
 
 
 # --- Attendance: ID without a name ------------------------------------------------
@@ -221,3 +224,67 @@ def test_ignored_row_without_name_is_skipped(workdir):
     edit_workbook(workdir / "attendance_msc.xlsx", set_cell("MSC", "C5", None))
     AttendanceExtractor().extract(MSC_ATTENDANCE, START, END, str(workdir / "attendance_msc.xlsx"))
     assert read_outputs(workdir, "* MSC * Attendance .xlsx") == expected_rows("attendance_extract_msc")
+
+
+# --- Overtime Extract: sheets left out ----------------------------------------------
+
+def test_overtime_extract_with_one_company_ticked(workdir):
+    """The report has TMP and PTM sheets; with only PTM ticked, only PTM is saved."""
+    settings = {**MSC_OVERTIME, "company_codes": {"PM": False, "PTM": True, "TMP": False}}
+    OvertimeExtractor().extract(settings, START, END, str(workdir / "overtime_msc.xlsx"))
+    outputs = read_outputs(workdir, "* MSC * Overtime .xlsx")
+    expected = {name: rows for name, rows in expected_rows("overtime_extract_msc").items() if " PTM " in name}
+    assert outputs == expected
+
+
+def test_overtime_extract_skips_a_sheet_without_a_company_code(workdir):
+    edit_workbook(workdir / "overtime_msc.xlsx", lambda wb: wb.create_sheet("LAIN", 0))
+    settings = {**MSC_OVERTIME, "sheet_names": "LAIN, TMP, PTM"}
+    OvertimeExtractor().extract(settings, START, END, str(workdir / "overtime_msc.xlsx"))
+    assert read_outputs(workdir, "* MSC * Overtime .xlsx") == expected_rows("overtime_extract_msc")
+
+
+# --- Overtime: a ticked company with no sheet ---------------------------------------
+
+def no_sheet_warnings(caplog):
+    return [m for m in caplog.messages if "is ticked, but" in m]
+
+
+@pytest.mark.parametrize("job", ["extract", "compare"])
+def test_a_ticked_company_with_no_sheet_is_warned(workdir, caplog, job):
+    with caplog.at_level(logging.WARNING):
+        run_overtime_job(workdir, job, MSC_OVERTIME)
+    assert no_sheet_warnings(caplog) == [
+        "Overtime report: PM is ticked, but none of the sheets read (TMP, PTM) is a PM sheet. "
+        "The company comes from the sheet name."]
+
+
+@pytest.mark.parametrize("job", ["extract", "compare"])
+def test_companies_with_a_sheet_arent_warned(workdir, caplog, job):
+    settings = {**MSC_OVERTIME, "company_codes": {"PM": False, "PTM": True, "TMP": True}}
+    with caplog.at_level(logging.WARNING):
+        run_overtime_job(workdir, job, settings)
+    assert no_sheet_warnings(caplog) == []
+
+
+def test_a_ticked_company_whose_sheet_isnt_read_is_warned(workdir, caplog):
+    settings = {**MSC_OVERTIME, "sheet_names": "PTM"}
+    with caplog.at_level(logging.WARNING):
+        run_overtime_job(workdir, "extract", settings)
+    assert [m.split(" is ticked")[0] for m in no_sheet_warnings(caplog)] == ["Overtime report: PM", "Overtime report: TMP"]
+    assert "none of the sheets read (PTM) is a TMP sheet" in no_sheet_warnings(caplog)[1]
+
+
+def test_no_sheet_read_is_warned(workdir, caplog):
+    settings = {**MSC_OVERTIME, "sheet_names": "NOV", "company_codes": {"PM": False, "PTM": True, "TMP": False}}
+    with caplog.at_level(logging.WARNING):
+        run_overtime_job(workdir, "extract", settings)
+    assert no_sheet_warnings(caplog) == ["Overtime report: PTM is ticked, but no sheet was read."]
+
+
+def run_overtime_job(workdir, job, settings):
+    if job == "extract":
+        OvertimeExtractor().extract(settings, START, END, str(workdir / "overtime_msc.xlsx"))
+    else:
+        OvertimeComparator().compare(settings, START, END, str(workdir / "overtime_msc.xlsx"),
+                                     str(workdir / "hris_overtime.xlsx"))

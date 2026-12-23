@@ -26,9 +26,9 @@ class OvertimeOptDrvViewModel():
         output_dir: Optional[str] = None,
     ) -> Result:
         try:
-            self.extractor.extract(settings, date_start_str, date_end_str, overtime_file, output_dir)
+            saved = self.extractor.extract(settings, date_start_str, date_end_str, overtime_file, output_dir)
             self.errors = []
-            return Result(success=True, data=[])
+            return Result(success=True, data=saved)  # the files saved
         except Exception as e:
             logger.exception("Extract failed")
             self.overtime_data = []
@@ -46,9 +46,9 @@ class OvertimeOptDrvViewModel():
         output_dir: Optional[str] = None,
     ) -> Result:
         try:
-            self.comparator.compare(settings, date_start_str, date_end_str, overtime_file, hris_file, hris_settings, output_dir)
+            saved = self.comparator.compare(settings, date_start_str, date_end_str, overtime_file, hris_file, hris_settings, output_dir)
             self.errors = []
-            return Result(success=True, data=[])
+            return Result(success=True, data=saved)  # the files saved
         except Exception as e:
             logger.exception("Compare failed")
             self.overtime_data = []

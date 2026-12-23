@@ -65,7 +65,8 @@ def test_december_january_period_run_in_january(workdir, set_today):
     )
     moved = read_outputs(workdir, f"{shift(START)} to {shift(END)} *.xlsx")
 
-    for code in ("PM", "PTM", "TMP"):
+    assert len(moved) == len(normal) == 2  # PTM and TMP; the sample has no PM data
+    for code in ("PTM", "TMP"):
         [before] = [rows for name, rows in normal.items() if f" {code} " in name]
         [after] = [rows for name, rows in moved.items() if f" {code} " in name]
         expected = [before[0]] + [r[:3] + [shift(r[3])] + r[4:] for r in before[1:]]

@@ -32,7 +32,8 @@ def test_run_is_logged(log_dir, workdir):
     OvertimeViewModel().extract_overtime(MSC_OVERTIME, START, END, str(workdir / "overtime_msc.xlsx"))
     text = read_log(log_dir)
     assert "Processing sheet: TMP for company code: TMP" in text
-    assert text.count("Saved ") == 3  # PM, PTM, TMP
+    assert text.count("Saved ") == 2  # PTM, TMP
+    assert "PM: no data from 2026-11-26 to 2026-12-25, so no file was saved." in text
 
 
 def test_failure_is_logged_with_details(log_dir, workdir):

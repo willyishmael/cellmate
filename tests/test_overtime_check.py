@@ -10,6 +10,9 @@ from model.helper.overtime_row_check import parse_clock, parse_hours, payroll_pe
 from model.overtime.overtime_extractor import OvertimeExtractor
 
 SAMPLE_WARNINGS = [
+    # The sample template ticks PM, and the report has no PM sheet
+    "Overtime report: PM is ticked, but none of the sheets read (TMP, PTM) is a PM sheet. "
+    "The company comes from the sheet name.",
     'Overtime report (sheet "PTM"), row 23, OBI-90090626 KARYAWAN 09, 2026-12-02: '
     "18:00 to 22:00 is 4 hours, but column J says 3(X2)",
     'Overtime report (sheet "PTM"), row 25, OBI-9100223 KARYAWAN 10, 2026-12-04: '

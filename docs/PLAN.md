@@ -434,7 +434,14 @@ Approved by William on 2026-12-22. From William's notes after using the app.
 - When no company has data, nothing is saved and the message at the end says so instead of "completed successfully".
 - Not changed: the Department Check, which saves one file whose empty lists mean nothing is missing.
 
+### Overtime Extract with a company unticked
+- Added at William's request on 2026-12-23.
+- Today Overtime Extract stops with "'NoneType' object has no attribute 'items'" when the report has a sheet whose company isn't ticked (e.g. only PTM ticked, with TMP and PTM sheets), or a sheet with no company code in its name. Nothing is saved.
+- Fix: skip that sheet, as Compare already does.
+- Also added at William's request on 2026-12-23: Overtime Extract and Compare warn about a ticked company that none of the sheets read is for, e.g. `Overtime report: PM is ticked, but none of the sheets read (TMP, PTM) is a PM sheet. The company comes from the sheet name.` (The company's "no data, so no file was saved" line follows at the end.)
+
 ### Tests
+- Overtime Extract with only one company ticked saves that company's file. A ticked company with no sheet is warned, in Extract and Compare.
 - The sample runs no longer save the empty PM files; the saved outputs in `tests/expected/` lose them (reviewed with `pytest --update-expected`). The log line, and the message when nothing is saved.
 
 ## PR 17: Department Check without "Not in HRIS"

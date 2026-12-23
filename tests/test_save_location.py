@@ -106,7 +106,7 @@ def saved(folder):
 def test_extract_saves_in_the_chosen_folder(workdir, tmp_path):
     out = tmp_path / "out"
     OvertimeExtractor().extract(MSC_OVERTIME, START, END, str(workdir / "overtime_msc.xlsx"), str(out))
-    assert len(saved(out)) == 3
+    assert len(saved(out)) == 2  # PTM and TMP; the sample has no PM data
     assert saved(workdir) == []
 
 
@@ -116,7 +116,7 @@ def test_compare_saves_in_the_chosen_folder(workdir, tmp_path):
         MSC_OVERTIME, START, END, str(workdir / "overtime_msc.xlsx"), str(workdir / "hris_overtime.xlsx"),
         None, str(out),
     )
-    assert len(saved(out)) == 3
+    assert len(saved(out)) == 2  # PTM and TMP; the sample has no PM data
     assert saved(workdir) == []
 
 

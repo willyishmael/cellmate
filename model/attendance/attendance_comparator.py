@@ -67,7 +67,7 @@ class AttendanceComparator(BaseProcessor):
             
         self._build_attendance_comparison_row(self.attendance_index, targets)
             
-        save_target_workbooks(
+        return save_target_workbooks(
             targets=targets,
             output_dir=output_dir,
             date_start_str=date_start_str,

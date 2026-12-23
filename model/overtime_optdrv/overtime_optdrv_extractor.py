@@ -41,7 +41,7 @@ class OvertimeOptdrvExtractor(BaseProcessor):
         for ws in source_ws:
             self._process_source_sheet(ws, overtime_settings, targets, date_start_str, date_end_str)
             
-        save_target_workbooks(
+        return save_target_workbooks(
             targets=targets,
             output_dir=output_dir,
             date_start_str=date_start_str,

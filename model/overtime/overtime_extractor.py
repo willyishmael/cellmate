@@ -39,10 +39,11 @@ class OvertimeExtractor(BaseProcessor):
             if checked
         }
 
+        self.warn_ticked_companies_without_sheet(source_ws, targets)
         overtime_index = self._process_source_sheet(source_ws, overtime_settings, targets, date_start_str, date_end_str)
         self._print_overtime_index(overtime_index, targets)
         
-        save_target_workbooks(
+        return save_target_workbooks(
             targets=targets,
             output_dir=output_dir,
             date_start_str=date_start_str,
@@ -68,10 +69,11 @@ class OvertimeExtractor(BaseProcessor):
             company_code = self._company_code_from_sheet_title(ws_title)
             logger.info("Processing sheet: %s for company code: %s", ws.title, company_code)
             
+            # No company code in the title, or the company isn't ticked: skip the sheet, as Compare does
             if not company_code:
-                return
+                continue
             if company_code not in target_ws:
-                return
+                continue
             
             # Find last non-empty cell in row_counter_col, from bottom up
             last_data_row = settings.data_start_row
