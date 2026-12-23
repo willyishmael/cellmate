@@ -130,5 +130,5 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Checks: tests, real templates on master and the branch, and a run in the app
 
 ## PR 20: Shift breaks
-- [ ] Shift breaks: SIANG (and PAGI) 12:00 to 13:00, MALAM 00:00 to 01:00
+- [x] Shift breaks: SIANG (and PAGI) 12:00 to 13:00, MALAM 00:00 to 01:00
 - [ ] Checks: tests, and a run in the app on the sample report

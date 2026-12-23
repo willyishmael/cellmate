@@ -24,26 +24,38 @@ SHIFTS = {
     "MALAM": ("Hadir shift malam (HM)", "19:00", "06:00"),
 }
 
+# Each shift's break: overtime in it is valid, so the overtime check leaves it out.
+# PAGI is sometimes written for SIANG, so it is treated as SIANG.
+BREAKS = {
+    "SIANG": ("12:00", "13:00"),
+    "PAGI": ("12:00", "13:00"),
+    "MALAM": ("00:00", "01:00"),
+}
+
 
 def shift_key(shift) -> str:
     """A shift cell as a key of SHIFTS: "Siang " -> "SIANG"."""
     return str(shift).strip().upper()
 
 
-def shift_overlap(begin: float, end: float, shift_start: float, shift_end: float) -> list[tuple[float, float]]:
-    """The parts of overtime begin-end that fall inside a shift, as (from, to) clock hours.
+def shift_overlap(
+    begin: float, end: float, shift_start: float, shift_end: float, rest: tuple[float, float] | None = None,
+) -> list[tuple[float, float]]:
+    """The parts of overtime begin-end that fall inside a shift, as (from, to) clock hours, in time order.
 
-    Both may run past midnight (the end earlier than the start). Touching the shift's edge
-    isn't an overlap.
+    rest: the shift's break, which doesn't count. All of them may run past midnight (the end
+    earlier than the start). Touching the shift's or the break's edge isn't an overlap.
     """
+    spans = [(shift_start, shift_end)] if rest is None else [(shift_start, rest[0]), (rest[1], shift_end)]
     ot_end = end if end > begin else end + 24
-    length = (shift_end - shift_start) % 24
-    parts = []
-    for start in (shift_start - 24, shift_start, shift_start + 24):
-        lo, hi = max(begin, start), min(ot_end, start + length)
-        if hi - lo > TOLERANCE:
-            parts.append((lo % 24, hi % 24))
-    return parts
+    found = []
+    for span_start, span_end in spans:
+        length = (span_end - span_start) % 24
+        for start in (span_start - 24, span_start, span_start + 24):
+            lo, hi = max(begin, start), min(ot_end, start + length)
+            if hi - lo > TOLERANCE:
+                found.append((lo, hi))
+    return [(lo % 24, hi % 24) for lo, hi in sorted(found)]
 
 # "4", "4(X2)", "3,5 (x2)", "3.5(X1)"
 _HOURS = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(?:\(\s*[xX]\s*(\d+(?:[.,]\d+)?)\s*\))?$")
@@ -231,7 +243,7 @@ def check_overtime_row(
             )
 
     # 5. The shift is one Cellmate knows, and (if the template checks it) the overtime is
-    #    outside its working hours
+    #    outside its working hours (its break isn't working hours)
     if not _empty(shift):
         key = shift_key(shift)
         if key not in SHIFTS:
@@ -242,12 +254,15 @@ def check_overtime_row(
         elif settings.check_overtime_against_shift_hours:
             begin, end = parse_clock(start), parse_clock(finish)  # empty or unreadable: warned above
             _, shift_from, shift_to = SHIFTS[key]
+            rest = BREAKS.get(key)
             if begin is not None and end is not None and begin != end:
-                parts = shift_overlap(begin, end, parse_clock(shift_from), parse_clock(shift_to))
+                rest_hours = (parse_clock(rest[0]), parse_clock(rest[1])) if rest else None
+                parts = shift_overlap(begin, end, parse_clock(shift_from), parse_clock(shift_to), rest_hours)
                 if parts:
                     inside = " and ".join(f"{_clock_text(a)} to {_clock_text(b)}" for a, b in parts)
+                    hours = f"{shift_from} to {shift_to}" + (f", break {rest[0]} to {rest[1]}" if rest else "")
                     add(
                         f"overtime {_clock_text(begin)} to {_clock_text(end)} overlaps the {key} shift "
-                        f"({shift_from} to {shift_to}) from {inside}"
+                        f"({hours}) from {inside}"
                     )
     return problems

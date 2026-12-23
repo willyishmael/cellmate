@@ -99,7 +99,8 @@ ROW_21 = 'Overtime report (sheet "PTM"), row 21, OBI-90080825 KARYAWAN 08, 2026-
 ROW_23 = 'Overtime report (sheet "PTM"), row 23, OBI-90090626 KARYAWAN 09, 2026-12-02: '
 HOURS_23 = ROW_23 + "18:00 to 22:00 is 4 hours, but column J says 3(X2)"  # in the sample
 TOTAL_25 = "total in column K is 4, but 3(X2) makes 6"                    # in the sample, row 25
-INSIDE_21 = ROW_21 + "overtime 16:00 to 22:00 overlaps the SIANG shift (07:00 to 18:00) from 16:00 to 18:00"
+INSIDE_21 = ROW_21 + ("overtime 16:00 to 22:00 overlaps the SIANG shift (07:00 to 18:00, break 12:00 to 13:00) "
+                      "from 16:00 to 18:00")
 
 
 def run_extract(workdir, settings):

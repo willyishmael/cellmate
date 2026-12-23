@@ -128,15 +128,28 @@ def test_empty_rows_and_a_zero_total_alone_arent_flagged(workdir, warnings):
 # --- overtime inside the shift, and shift names ------------------------------------------------
 
 
+SIANG_HOURS = "(07:00 to 18:00, break 12:00 to 13:00)"
+MALAM_HOURS = "(19:00 to 06:00, break 00:00 to 01:00)"
+
+
 @pytest.mark.parametrize("cells, inside", [
     ({"start": time(16, 0), "hours": "6(X2)", "total": 12}, "overtime 16:00 to 22:00 overlaps the SIANG shift "
-     "(07:00 to 18:00) from 16:00 to 18:00"),
+     f"{SIANG_HOURS} from 16:00 to 18:00"),
     ({"shift": "MALAM", "start": time(5, 0), "finish": time(8, 0), "hours": "3(X2)", "total": 6},
-     "overtime 05:00 to 08:00 overlaps the MALAM shift (19:00 to 06:00) from 05:00 to 06:00"),
+     f"overtime 05:00 to 08:00 overlaps the MALAM shift {MALAM_HOURS} from 05:00 to 06:00"),
     ({"shift": "MALAM", "start": time(17, 0), "finish": time(20, 0), "hours": "3(X2)", "total": 6},
-     "overtime 17:00 to 20:00 overlaps the MALAM shift (19:00 to 06:00) from 19:00 to 20:00"),
+     f"overtime 17:00 to 20:00 overlaps the MALAM shift {MALAM_HOURS} from 19:00 to 20:00"),
     ({"shift": "PAGI", "start": time(17, 0), "finish": time(8, 0), "hours": "15(X2)", "total": 30},
-     "overtime 17:00 to 08:00 overlaps the PAGI shift (07:00 to 18:00) from 17:00 to 18:00 and 07:00 to 08:00"),
+     f"overtime 17:00 to 08:00 overlaps the PAGI shift {SIANG_HOURS} from 17:00 to 18:00 and 07:00 to 08:00"),
+    # Past the break: only the hours outside it
+    ({"start": time(11, 0), "finish": time(14, 0), "hours": "3(X2)", "total": 6},
+     f"overtime 11:00 to 14:00 overlaps the SIANG shift {SIANG_HOURS} from 11:00 to 12:00 and 13:00 to 14:00"),
+    ({"shift": "PAGI", "start": time(12, 0), "finish": time(14, 0), "hours": "2(X2)", "total": 4},
+     f"overtime 12:00 to 14:00 overlaps the PAGI shift {SIANG_HOURS} from 13:00 to 14:00"),
+    ({"shift": "MALAM", "start": time(23, 0), "finish": time(2, 0), "hours": "3(X2)", "total": 6},
+     f"overtime 23:00 to 02:00 overlaps the MALAM shift {MALAM_HOURS} from 23:00 to 00:00 and 01:00 to 02:00"),
+    ({"shift": "MALAM", "start": time(0, 30), "finish": time(3, 0), "hours": "2,5(X2)", "total": 5},
+     f"overtime 00:30 to 03:00 overlaps the MALAM shift {MALAM_HOURS} from 01:00 to 03:00"),
 ])
 def test_overtime_inside_the_shift(workdir, warnings, cells, inside):
     set_row_21(workdir, **cells)
@@ -149,6 +162,11 @@ def test_overtime_inside_the_shift(workdir, warnings, cells, inside):
     {"shift": "MALAM", "start": time(6, 0), "finish": time(9, 0), "hours": "3(X2)", "total": 6},   # MALAM until 06:00
     {"shift": "MALAM", "start": time(13, 0), "finish": time(19, 0), "hours": "6(X2)", "total": 12},  # until 19:00
     {"shift": "Siang ", "start": time(18, 0)},                                           # capitals and spaces
+    # Inside the break
+    {"start": time(12, 0), "finish": time(13, 0), "hours": "1(X2)", "total": 2},         # SIANG
+    {"shift": "PAGI", "start": time(12, 0), "finish": time(13, 0), "hours": "1(X2)", "total": 2},
+    {"shift": "MALAM", "start": time(0, 0), "finish": time(1, 0), "hours": "1(X2)", "total": 2},
+    {"shift": "MALAM", "start": time(0, 15), "finish": time(0, 45), "hours": "0,5(X2)", "total": 1},
 ])
 def test_overtime_outside_the_shift(workdir, warnings, cells):
     set_row_21(workdir, **cells)
