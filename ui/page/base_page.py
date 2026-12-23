@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Callable
 
 from PySide6.QtCore import Qt
@@ -339,6 +340,7 @@ class BasePage(QWidget):
         self._run(
             "Extracting data...", "extraction",
             self.extract_job(), settings, start, end, self.manual_slot.file_path, output_dir,
+            details=self._run_details(settings, start, end, self.manual_slot.file_path),
         )
 
     def on_compare(self):
@@ -358,6 +360,7 @@ class BasePage(QWidget):
             "Comparing data...", "comparison",
             self.compare_job(), settings, start, end,
             self.manual_slot.file_path, self.hris_slot.file_path, hris_settings, output_dir,
+            details=self._run_details(settings, start, end, self.manual_slot.file_path, self.hris_slot.file_path),
         )
 
     def _hris_settings(self) -> dict | None:
@@ -372,11 +375,21 @@ class BasePage(QWidget):
         )
         return None
 
-    def _run(self, message: str, action: str, job: Callable, *args) -> None:
+    @staticmethod
+    def _run_details(settings: dict, start: str, end: str, *files: str) -> str:
+        """The line under a run's heading in the log: the files, the period and the template."""
+        period = start if start == end else f"{start} to {end}"
+        parts = [Path(f).name for f in files] + [period]
+        if settings.get("template_name"):
+            parts.append(f"template {settings['template_name']}")
+        return " · ".join(parts)
+
+    def _run(self, message: str, action: str, job: Callable, *args, details: str = "") -> None:
         """Run a job on a background thread with a loading dialog, then report the result."""
         self.loading_dialog = LoadingDialog(message, self)
         self.worker = Worker(job, *args)
-        self.log_panel.start_run(self.worker, action.capitalize())
+        job_name = {"extraction": "Extract", "comparison": "Compare"}.get(action, action.capitalize())
+        self.log_panel.start_run(self.worker, f"{self.page_title} · {job_name}", details)
         self.worker.finished.connect(lambda result: self._on_finished(action, result))
         self.worker.error.connect(lambda error: self._on_error(action, error))
         self.worker.start()
