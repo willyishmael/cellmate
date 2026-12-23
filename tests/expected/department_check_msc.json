@@ -3,9 +3,5 @@
   ["Tanggal", "Employee ID", "Nama Karyawan", "HRIS Overtime"],
   ["2026-12-05", "OBI-91120325", "KARYAWAN 12", 6],
   ["2026-12-09", "OBI-91170625", "KARYAWAN 17", 6]
- ],
-"2026-11-26 to 2026-12-25 MSC Department Check .xlsx / Not in HRIS": [
-  ["Employee ID", "Nama Karyawan", "Found In"],
-  ["OBI-91160125", "KARYAWAN 16", "Attendance, Overtime"]
  ]
 }

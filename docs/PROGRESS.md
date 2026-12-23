@@ -107,8 +107,8 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Checks: tests, and the changed saved outputs reviewed
 
 ## PR 17: Department Check without "Not in HRIS"
-- [ ] Remove the "Not in HRIS" sheet; the log line, the tab subtitle and the README
-- [ ] Checks: tests, and the changed saved output reviewed
+- [x] Remove the "Not in HRIS" sheet; the log line, the tab subtitle and the README
+- [x] Checks: tests, and the changed saved output reviewed
 
 ## PR 18: Log look
 - [ ] Log lines carry their parts (sheet, row, employee, date, message); the log file unchanged

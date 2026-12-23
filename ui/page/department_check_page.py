@@ -80,7 +80,7 @@ class DepartmentCheckPage(QWidget):
     def _build_left_panel(self) -> QVBoxLayout:
         left_panel = QVBoxLayout()
         left_panel.setSpacing(14)
-        header, _ = page_header("Department Check", "Find overtime missing from the reports or from HRIS.")
+        header, _ = page_header("Department Check", "Find HRIS overtime missing from the reports.")
         left_panel.addLayout(header)
 
         self.attendance_slot = FileSlot("Attendance")
