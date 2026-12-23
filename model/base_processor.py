@@ -147,6 +147,22 @@ class BaseProcessor:
             return [source_wb.active]
         return [source_wb[sheet] for sheet in sheet_names if sheet in source_wb.sheetnames]
     
+    def warn_ticked_companies_without_sheet(self, sheets: list[Worksheet], ticked) -> None:
+        """Overtime report: warn about each ticked company that none of the sheets read is for.
+
+        The company comes from the sheet name (see _company_code_from_sheet_title).
+        """
+        found = {self._company_code_from_sheet_title(ws.title) for ws in sheets}
+        names = ", ".join(ws.title for ws in sheets)
+        for code in ticked:
+            if code in found:
+                continue
+            if names:
+                logger.warning("Overtime report: %s is ticked, but none of the sheets read (%s) is a %s sheet. "
+                               "The company comes from the sheet name.", code, names, code)
+            else:
+                logger.warning("Overtime report: %s is ticked, but no sheet was read.", code)
+
     def get_hris_source_sheets(self, hris_wb: Workbook) -> list[Worksheet]:
         """Return sheet objects based on settings.sheet_names."""
         if not hris_wb: 

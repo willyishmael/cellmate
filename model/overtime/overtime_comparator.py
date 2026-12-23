@@ -55,6 +55,7 @@ class OvertimeComparator(BaseProcessor):
             if checked
         }
 
+        self.warn_ticked_companies_without_sheet(source_ws, targets)
         for ws in source_ws:
             self._process_overtime_sheet(ws, overtime_settings, targets, date_start_str, date_end_str)
         for ws in hris_ws:

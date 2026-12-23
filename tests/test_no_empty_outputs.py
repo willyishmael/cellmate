@@ -59,8 +59,6 @@ def test_a_company_with_no_rows_isnt_saved(workdir, caplog, run):
 
 def test_nothing_saved_when_no_company_has_rows(workdir, caplog, run):
     job, settings = run
-    if job is RUNS["overtime"][0]:
-        pytest.skip("Overtime Extract stops when a sheet's company isn't ticked (fixed in the next step)")
     with caplog.at_level(logging.INFO):
         result = job({**settings, "company_codes": PM_ONLY}, workdir)
     assert result.success and result.data == []
