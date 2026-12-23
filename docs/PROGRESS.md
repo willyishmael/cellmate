@@ -127,7 +127,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Repeated rows in the Attendance and OPTDRV reports: in Extract, Compare and the Department Check
 - [x] A shorter rows-read line, without "last row from column"
 - [x] Report-wide warnings in line with the sheet headings in the Log panel
-- [ ] Checks: tests, real templates on master and the branch, and a run in the app
+- [x] Checks: tests, real templates on master and the branch, and a run in the app
 
 ## PR 20: Shift breaks
 - [ ] Shift breaks: SIANG (and PAGI) 12:00 to 13:00, MALAM 00:00 to 01:00
