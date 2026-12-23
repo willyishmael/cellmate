@@ -2,7 +2,7 @@ import logging
 from typing import Optional
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
-from model.base_processor import BaseProcessor
+from model.base_processor import ATTENDANCE_TWICE, BaseProcessor
 from model.data_class.settings import AttendanceSettings, HrisSettings
 from model.helper.hris_templates import DEFAULT_HRIS_SETTINGS, HRIS_ATTENDANCE
 from model.helper.date_utils import format_date
@@ -23,6 +23,7 @@ class AttendanceComparator(BaseProcessor):
         self.formatter = formatter or ExportFileFormatter()
         self.attendance_index: dict[str, dict] = {} # key -> record
         self.duplicates = [] # optional list to collect duplicates
+        self.seen_rows: list[tuple[str, int, str, str]] = []  # this run's rows, for check_repeated_rows
     
     def compare(
         self, 
@@ -40,6 +41,7 @@ class AttendanceComparator(BaseProcessor):
         # Clear previous comparison data
         self.attendance_index.clear()
         self.duplicates.clear()
+        self.seen_rows = []
         
         attendance_settings = self.apply_attendance_settings(settings)
         # The "HRIS" template's layout; without one (as in the tests), today's layout
@@ -118,7 +120,11 @@ class AttendanceComparator(BaseProcessor):
             ws, settings.data_start_row, last_data_row, settings.employee_id_col, settings.ignore_list
         )
         self.log_rows_read(
-            ws, settings.data_start_row, last_data_row, settings.row_counter_col, employees, ignored, (start_col, end_col)
+            ws, settings.data_start_row, last_data_row, employees, ignored, (start_col, end_col)
+        )
+        self.check_repeated_rows(
+            ws, settings.data_start_row, last_data_row, settings.employee_id_col, settings.employee_name_col,
+            self.seen_rows, "Attendance report", ATTENDANCE_TWICE, settings.ignore_list
         )
         
         # Process each row of data

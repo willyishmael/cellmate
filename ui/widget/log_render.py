@@ -82,6 +82,9 @@ class LogDocument:
         elif kind == "result":
             self._section("Result")
             self._add({"type": "result", "label": parts["label"], "value": parts["value"]})
+        elif kind == "report":
+            self._section(None)
+            self._add({"type": "report", "level": level, "text": message})
         else:
             self._add({"type": "line", "level": level, "text": message})
         self.last_row = None
@@ -167,9 +170,10 @@ def _row(e: dict, c: dict[str, str]) -> str:
         cells = (_indent(2) + _td(_span(lead, c["warn"] if warn else None), 2)
                  + "".join(_td(_e(v), i) for i, v in zip((3, 4, 5), values))
                  + _td(_e(e["text"]), 6))
-    elif t == "line":
+    elif t in ("line", "report"):  # a report's line goes in line with the sheet headings
         marker = _span("▲", c["warn"]) + " " if warn else ""
-        cells = _indent(2) + _td(marker + _e(e["text"]), 2, 5)
+        indent = 1 if t == "report" else 2
+        cells = _indent(indent) + _td(marker + _e(e["text"]), indent, 7 - indent)
     elif t == "saved":
         note = ""
         if e["note"]:

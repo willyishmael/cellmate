@@ -503,6 +503,67 @@ Approved by William on 2026-12-23. Releases PRs 14 to 18 (#31 to #35), as in [BU
 - The draft's notes: a short "What's new" for HR staff above GitHub's list of PRs. The Settings tab's update check links to the release page, so users may read it.
 - William tries the installer and the update from 2.10.1, then publishes the draft.
 
+## PR 19: Department Check company warning, repeated rows and a shorter rows-read line
+
+Approved by William on 2026-12-23.
+
+### The Department Check warns about a ticked company with no sheet
+- Why: only Overtime Extract and Compare say `Overtime report: PM is ticked, but none of the sheets read (TMP, PTM) is a PM sheet.` The Department Check reads the same report but says nothing. So if a PM sheet is misnamed, PM's HRIS overtime shows up as "not in reports" with no hint why.
+- The Department Check logs the same warning, using the Overtime template's ticked companies.
+- Not changed: the Department Check still reads every company's sheet, ticked or not.
+
+### Repeated rows in the Attendance and OPTDRV reports
+- Why: these reports have one row per employee. A second row for the same employee is usually a copy-paste mistake, and today nothing says so:
+  - Attendance Extract copies both rows. Attendance Compare uses the first row's code on a day both rows fill, and drops the other.
+  - OPTDRV Extract copies both rows. OPTDRV Compare adds their hours on the same day.
+- The same check as the Overtime report's repeated blocks (PR 14), as warnings only:
+  - Inside one sheet, the same employee on two rows: `Attendance report (sheet "MSC"), rows 9 and 14: OBI-90040326 KARYAWAN 04 has two rows. Extract copies both; Compare uses the first on a day both fill.` For OPTDRV: `… Extract copies both; Compare adds their hours on the same day.`
+  - The same ID with a different name, or the same name with a different ID: warned inside a sheet and across sheets, worded as for the Overtime report.
+  - The same employee in two sheets isn't warned, as for the Overtime report (e.g. the Operator and Driver sheets).
+  - Rows without an ID, and IDs on the ignore list, are left out.
+- It runs in Extract and Compare, and in the Department Check for the attendance and OPTDRV reports it reads.
+- In the Log panel, each warning is one line of columns, like the Overtime report's.
+- Not changed: what Extract and Compare do with the rows, and the outputs.
+
+### A shorter rows-read line
+Added at William's request on 2026-12-23.
+- The rows-read line drops "last row from column K", in the Log panel and in the log file:
+  - Panel: `Rows read  9 to 35 · 27 rows · 11 employee blocks`
+  - Log file: `Sheet "PTM": data rows 9 to 35 (27 rows), 11 employee blocks`
+- Not changed: how the last data row is found (from the template's Row Counter Column).
+
+### Report-wide warnings in the Log panel
+Added at William's request on 2026-12-23.
+- A warning about a whole report rather than one of its sheets (today: a ticked company with no sheet) shows in line with the sheet headings, not under the sheet above it. In the Department Check it showed under the attendance report's heading.
+- The log file is unchanged.
+
+### Also
+- The two Release 2.15.0 boxes in PROGRESS are ticked in this PR's first commit.
+
+### Tests
+- The Department Check on the sample warns once that PM is ticked with no PM sheet, and doesn't warn when PM isn't ticked.
+- Repeated rows planted in copies of the sample: each warning in Attendance and OPTDRV Extract and Compare, and in the Department Check. No warning for the same employee in two sheets, an ignored ID, or the unchanged sample.
+- The rows-read tests expect the shorter line.
+- The saved outputs in `tests/expected/` are unchanged.
+- Real templates: master and this branch give the same outputs. The log gains only the new warnings, and the rows-read lines lose "last row from column".
+
+## PR 20: Shift breaks
+
+Approved by William on 2026-12-23. After PR 19.
+
+- Why: each shift has a break, and overtime during the break is valid. Today the shift check (PR 14) warns about it as overtime inside the shift.
+- The breaks: SIANG 12:00 to 13:00 and MALAM 00:00 to 01:00. PAGI is sometimes written for SIANG, so it's treated as SIANG and gets the same break.
+- Overtime inside the break isn't warned. Overtime that runs past the break is warned for the rest of its overlap only, and the warning shows the break:
+  - SIANG 12:00 to 13:00: no warning.
+  - SIANG 11:00 to 14:00: `overtime 11:00 to 14:00 overlaps the SIANG shift (07:00 to 18:00, break 12:00 to 13:00) from 11:00 to 12:00 and 13:00 to 14:00`
+  - MALAM 00:00 to 01:00: no warning. MALAM 23:00 to 02:00: warned from 23:00 to 00:00 and 01:00 to 02:00.
+- Starting or finishing exactly at the break's edge is fine, as at the shift's edge.
+- Not changed: the hours check (start to finish against column J), Status, Time In and Time Out, and the "Check overtime against shift hours" option, which still turns the whole shift check off.
+
+### Tests
+- The examples above, for SIANG, PAGI and MALAM, and with the option off.
+- The sample has no shift warnings before or after, so its saved outputs and logs are unchanged.
+
 ## Dropped
 - #6 sort exported data.
 - Open folder button.

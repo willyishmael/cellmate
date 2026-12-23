@@ -5,7 +5,7 @@ from typing import Optional
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
-from model.base_processor import BaseProcessor
+from model.base_processor import ATTENDANCE_TWICE, BaseProcessor
 from model.data_class.settings import AttendanceSettings, HrisSettings
 from model.helper.date_utils import format_date
 from model.helper.export_file_formatter import ExportFileFormatter
@@ -90,6 +90,7 @@ class DepartmentChecker(BaseProcessor):
         """Employee ID -> name for every row of the attendance report, ignored IDs included."""
         wb = self.load_source_wb(path)
         employees: dict[str, str] = {}
+        seen_rows: list[tuple[str, int, str, str]] = []  # for check_repeated_rows
         for ws in self.get_source_sheets(wb, settings.sheet_names):
             logger.info("Reading attendance sheet: %s", ws.title, extra=log_parts("sheet", report="Attendance report", sheet=ws.title, company=""))
             last_data_row = self._last_data_row(ws, settings.data_start_row, settings.row_counter_col)
@@ -110,7 +111,11 @@ class DepartmentChecker(BaseProcessor):
                 ws, settings.data_start_row, last_data_row, settings.employee_id_col, settings.ignore_list
             )
             self.log_rows_read(
-                ws, settings.data_start_row, last_data_row, settings.row_counter_col, count, ignored, (start_col, end_col)
+                ws, settings.data_start_row, last_data_row, count, ignored, (start_col, end_col)
+            )
+            self.check_repeated_rows(
+                ws, settings.data_start_row, last_data_row, settings.employee_id_col, settings.employee_name_col,
+                seen_rows, "Attendance report", ATTENDANCE_TWICE, settings.ignore_list
             )
 
             for row in range(settings.data_start_row, last_data_row + 1):
@@ -132,8 +137,11 @@ class DepartmentChecker(BaseProcessor):
         reader = OvertimeComparator(self.formatter)
         parsed = reader.apply_overtime_settings(settings)
         wb = reader.load_source_wb(path)
-        targets = {code: None for code in ALL_CODES}
-        for ws in reader.get_source_sheets(wb, parsed.sheet_names):
+        targets = {code: None for code in ALL_CODES}  # every company's sheet is read, ticked or not
+        sheets = reader.get_source_sheets(wb, parsed.sheet_names)
+        # A ticked company with no sheet: its HRIS overtime would show as not in the reports
+        reader.warn_ticked_companies_without_sheet(sheets, [code for code, ticked in parsed.company_codes.items() if ticked])
+        for ws in sheets:
             reader._process_overtime_sheet(ws, parsed, targets, start, end)
         for record in reader.overtime_index.values():
             entries.add((record["date"], self._text(record["employee_id"])))

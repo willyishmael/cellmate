@@ -104,6 +104,23 @@ def test_results_under_one_heading():
     ]
 
 
+def test_a_report_wide_warning_goes_in_line_with_the_sheet_headings():
+    doc = LogDocument()
+    doc.add(INFO, p("sheet", report="Attendance report", sheet="MSC"), "")
+    doc.add(WARNING, row(), "")
+    doc.add(INFO, p("saved", path="/out/a.xlsx"), "")
+    doc.add(WARNING, p("report"), "Overtime report: PM is ticked, but no sheet was read.")
+    doc.add(INFO, p("saved", path="/out/b.xlsx"), "")
+    assert doc.entries[5] == {"type": "report", "level": WARNING,
+                              "text": "Overtime report: PM is ticked, but no sheet was read."}
+    assert [e["text"] for e in doc.entries if e["type"] == "heading"] == ["Attendance report · sheet MSC", "Saved", "Saved"]
+    assert doc.warnings == 2
+    html = doc.html(COLOURS)
+    # One indent cell, like a sheet heading; a plain line has two
+    assert ('<tr><td width="14"></td><td colspan="6"><span style="color:#000003;">▲</span> '
+            "Overtime report: PM is ticked, but no sheet was read.</td></tr>") in html
+
+
 def test_a_stop_shows_the_reason_on_one_line():
     doc = LogDocument()
     doc.add(ERROR, p("stop"), "Compare failed", "The HRIS export has no column\n   for 2026-12-31.")

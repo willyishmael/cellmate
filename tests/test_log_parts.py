@@ -16,10 +16,8 @@ from model.overtime.overtime_extractor import OvertimeExtractor
 from model.overtime_optdrv.overtime_optdrv_comparator import OvertimeOptdrvComparator
 from model.overtime_optdrv.overtime_optdrv_extractor import OvertimeOptdrvExtractor
 
-# Lines that are plain text in the panel (no parts)
-PLAIN = (
-    "is ticked, but",  # a ticked company with no sheet: not about one place in a sheet
-)
+# Lines that are plain text in the panel (no parts): none now
+PLAIN = ()
 
 
 @pytest.fixture
@@ -52,7 +50,7 @@ def test_overtime_extract(workdir, records):
         {"kind": "sheet", "report": "Overtime report", "sheet": "TMP", "company": "TMP"},
         {"kind": "sheet", "report": "Overtime report", "sheet": "PTM", "company": "PTM"},
     ]
-    assert by_kind(found, "rows")[0][1]["text"] == "9 to 23 · 15 rows · last row from column K · 6 employee blocks"
+    assert by_kind(found, "rows")[0][1]["text"] == "9 to 23 · 15 rows · 6 employee blocks"
 
     rows = {(p["sheet"], p["rows"], p["text"][:20]): (m, p) for m, p in by_kind(found, "row")}
     message, p = rows[("PTM", "Row 27", "finish (I) is empty")]
@@ -96,7 +94,7 @@ def test_attendance(workdir, records):
     assert without_parts(found) == []
     assert [p["report"] for _, p in by_kind(found, "sheet")] == ["Attendance report"]
     assert by_kind(found, "rows")[0][1]["text"] == (
-        "5 to 22 · 18 rows · last row from column A · 17 employees, 1 ignored · columns 6 to 35")
+        "5 to 22 · 18 rows · 17 employees, 1 ignored · columns 6 to 35")
     [(_, p)] = by_kind(found, "row")
     assert p == {"kind": "row", "sheet": "MSC", "rows": "Cell G4", "id": "", "name": "", "date": "",
                  "text": "date row: 2025-11-27 is not the next day (expected 2026-11-27)"}
@@ -126,10 +124,21 @@ def test_department_check(workdir, records):
                               str(workdir / "overtime_msc.xlsx"), None, str(workdir / "hris_overtime.xlsx"))
     found = records()
     assert without_parts(found) == []
+    # PM is ticked with no PM sheet: about the whole Overtime report, not one sheet
+    assert by_kind(found, "report") == [(
+        "Overtime report: PM is ticked, but none of the sheets read (TMP, PTM) is a PM sheet. "
+        "The company comes from the sheet name.", {"kind": "report"})]
     assert [p for _, p in by_kind(found, "result")] == [
         {"kind": "result", "label": "Overtime not in reports", "value": "2 day(s)"}]
     [(_, p)] = [x for x in by_kind(found, "row") if x[1]["sheet"] == "Rekap Lembur"]
     assert (p["rows"], p["date"], p["text"]) == ("Row 2", "2026-12-02", '"abc" in column 14 is not a number; skipped')
+
+
+
+def test_no_sheet_read_is_about_the_whole_report(workdir, records):
+    settings = {**MSC_OVERTIME, "sheet_names": "NOV", "company_codes": {"PM": False, "PTM": True, "TMP": False}}
+    OvertimeExtractor().extract(settings, START, END, str(workdir / "overtime_msc.xlsx"))
+    assert by_kind(records(), "report") == [("Overtime report: PTM is ticked, but no sheet was read.", {"kind": "report"})]
 
 
 class Fails:
