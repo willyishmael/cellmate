@@ -3,6 +3,7 @@ from pathlib import Path
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 from model.helper.export_file_formatter import ExportFileFormatter
+from model.helper.log_parts import parts as log_parts
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +74,7 @@ def save_workbook_with_fallback(src_wb: Workbook, out_path: Path, formatter: Exp
                 logger.exception("Formatter failed on source workbook; continuing to save attempt")
 
         src_wb.save(out_path)
-        logger.info("Saved %s", out_path)
+        logger.info("Saved %s", out_path, extra=log_parts("saved", path=str(out_path)))
         return
     except OSError:
         # File system problems (file open in Excel, read-only folder, disk full)
@@ -95,7 +96,8 @@ def save_workbook_with_fallback(src_wb: Workbook, out_path: Path, formatter: Exp
                     except Exception:
                         logger.exception("Formatter failed on source workbook after clearing externalReferences")
                 src_wb.save(out_path)
-                logger.info("Saved %s after clearing externalReferences", out_path)
+                logger.info("Saved %s after clearing externalReferences", out_path,
+                            extra=log_parts("saved", path=str(out_path)))
                 return
             except Exception:
                 logger.exception("Save after clearing externalReferences also failed for %s", out_path)
@@ -111,7 +113,8 @@ def save_workbook_with_fallback(src_wb: Workbook, out_path: Path, formatter: Exp
             except Exception:
                 logger.exception("Formatter failed on value-only workbook; will still attempt save")
         new_wb.save(out_path)
-        logger.warning("Saved value-only copy to %s (formulas/links removed)", out_path)
+        logger.warning("Saved value-only copy to %s (formulas/links removed)", out_path,
+                       extra=log_parts("saved", path=str(out_path), note="a copy with values only: formulas and links removed"))
         return
     except Exception:
         logger.exception("Final fallback (value-only copy) failed for %s", out_path)
@@ -152,7 +155,8 @@ def save_target_workbooks(
     for code, twb in targets.items():
         if twb.active.max_row <= 1:  # the header row only
             period = f"on {date_start_str}" if date_start_str == date_end_str else f"from {date_start_str} to {date_end_str}"
-            logger.info("%s: no data %s, so no file was saved.", code, period)
+            logger.info("%s: no data %s, so no file was saved.", code, period,
+                        extra=log_parts("no_data", company=code, text=f"no data {period}, so no file was saved"))
             continue
         out_path = output_dir / f"{code}{filename_suffix}"
         try:

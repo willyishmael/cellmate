@@ -7,6 +7,7 @@ from model.data_class.settings import OvertimeSettings
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
 from model.helper.date_utils import format_date, try_parse_date
+from model.helper.log_parts import parts as log_parts
 
 logger = logging.getLogger(__name__)
 
@@ -26,12 +27,12 @@ class OvertimeExtractor(BaseProcessor):
         overtime_file: str,
         output_dir: Optional[str] = None,
     ):
-        logger.info("Starting extraction for file: %s", overtime_file)
+        logger.info("Starting extraction for file: %s", overtime_file, extra=log_parts("start"))
         overtime_settings = self.apply_overtime_settings(settings)
         source_wb = self.load_source_wb(overtime_file)
         output_dir = self.get_output_dir(overtime_file, output_dir)
         source_ws = self.get_source_sheets(source_wb, overtime_settings.sheet_names)
-        logger.info("Date Start: %s, Date End: %s", date_start_str, date_end_str)
+        logger.info("Date Start: %s, Date End: %s", date_start_str, date_end_str, extra=log_parts("start"))
         
         targets = {
             code: self.formatter.prepare_workbook(code, WorkbookType.EXTRACT)
@@ -67,7 +68,8 @@ class OvertimeExtractor(BaseProcessor):
             # Determine company code by ws title
             ws_title = ws.title
             company_code = self._company_code_from_sheet_title(ws_title)
-            logger.info("Processing sheet: %s for company code: %s", ws.title, company_code)
+            logger.info("Processing sheet: %s for company code: %s", ws.title, company_code,
+                        extra=log_parts("sheet", report="Overtime report", sheet=ws.title, company=company_code or ""))
             
             # No company code in the title, or the company isn't ticked: skip the sheet, as Compare does
             if not company_code:

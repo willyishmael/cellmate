@@ -11,6 +11,7 @@ from model.helper.date_utils import format_date
 from model.helper.export_file_formatter import ExportFileFormatter
 from model.helper.hris_templates import DEFAULT_HRIS_SETTINGS, HRIS_OVERTIME
 from model.helper.save_utils import WorkbookSaveError, save_workbook_with_fallback
+from model.helper.log_parts import parts as log_parts
 from model.overtime.overtime_comparator import OvertimeComparator
 from model.overtime_optdrv.overtime_optdrv_comparator import OvertimeOptdrvComparator
 
@@ -54,7 +55,7 @@ class DepartmentChecker(BaseProcessor):
         """Run the check and save the result (next to the attendance report unless output_dir is given). Returns its path."""
         if not overtime_file and not optdrv_file:
             raise ValueError("Add the Overtime file, the OPTDRV Overtime file, or both.")
-        logger.info("Starting department check...")
+        logger.info("Starting department check...", extra=log_parts("start"))
 
         attendance = self.apply_attendance_settings(attendance_settings)
         hris = self.apply_hris_settings(hris_settings or DEFAULT_HRIS_SETTINGS[HRIS_OVERTIME], HRIS_OVERTIME)
@@ -77,7 +78,8 @@ class DepartmentChecker(BaseProcessor):
             for (date, emp_id), hours in hris_overtime.items()
             if emp_id in department and emp_id not in ignored and (date, emp_id) not in entries
         )
-        logger.info("Overtime not in reports: %s day(s).", len(overtime_rows))
+        logger.info("Overtime not in reports: %s day(s).", len(overtime_rows),
+                    extra=log_parts("result", label="Overtime not in reports", value=f"{len(overtime_rows)} day(s)"))
 
         wb = self._build_workbook(overtime_rows)
         return self._save(wb, attendance_file, attendance_settings.get("template_name"), date_start_str, date_end_str, output_dir)
@@ -89,7 +91,7 @@ class DepartmentChecker(BaseProcessor):
         wb = self.load_source_wb(path)
         employees: dict[str, str] = {}
         for ws in self.get_source_sheets(wb, settings.sheet_names):
-            logger.info("Reading attendance sheet: %s", ws.title)
+            logger.info("Reading attendance sheet: %s", ws.title, extra=log_parts("sheet", report="Attendance report", sheet=ws.title, company=""))
             last_data_row = self._last_data_row(ws, settings.data_start_row, settings.row_counter_col)
 
             # The period must be in the report, as for Extract and Compare
@@ -145,7 +147,7 @@ class DepartmentChecker(BaseProcessor):
         wb = self.load_hris_wb(path)
         overtime: dict[tuple[str, str], float] = {}
         for ws in self.get_hris_source_sheets(wb):
-            logger.info("Reading HRIS sheet: %s", ws.title)
+            logger.info("Reading HRIS sheet: %s", ws.title, extra=log_parts("sheet", report="HRIS export", sheet=ws.title, company=""))
             header_dates = []
             for col in range(hris.first_date_col, ws.max_column + 1):
                 try:
@@ -167,8 +169,11 @@ class DepartmentChecker(BaseProcessor):
                     try:
                         hours = float(value)
                     except (TypeError, ValueError):
+                        text = f'"{value}" in column {col} is not a number; skipped'
                         logger.warning('HRIS export (sheet "%s"): "%s" in row %s, column %s is not a number; skipped.',
-                                       ws.title, value, row, col)
+                                       ws.title, value, row, col,
+                                       extra=log_parts("row", sheet=ws.title, rows=f"Row {row}", id=emp_id, name="",
+                                                       date=format_date(date, start), text=text))
                         continue
                     if hours == 0:
                         continue

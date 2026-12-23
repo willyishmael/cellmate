@@ -7,6 +7,7 @@ from model.data_class.settings import AttendanceSettings
 from model.helper.date_utils import format_date
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
+from model.helper.log_parts import parts as log_parts
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +26,7 @@ class AttendanceExtractor(BaseProcessor):
         output_dir: Optional[str] = None,
     ) -> None:
         """Run the extraction process with given settings and file."""
-        logger.info("Starting extraction process...")
+        logger.info("Starting extraction process...", extra=log_parts("start"))
         attendance_settings = self.apply_attendance_settings(settings)
         source_wb = self.load_source_wb(file)
         output_dir = self.get_output_dir(file, output_dir)
@@ -59,7 +60,7 @@ class AttendanceExtractor(BaseProcessor):
         date_start_str: str, 
         date_end_str: str
     ) -> None:
-        logger.info("Processing sheet: %s", ws.title)
+        logger.info("Processing sheet: %s", ws.title, extra=log_parts("sheet", report="Attendance report", sheet=ws.title, company=""))
 
         # Find last non-empty cell in row_counter_col, from bottom up
         last_data_row = settings.data_start_row

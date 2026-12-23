@@ -8,6 +8,7 @@ from model.helper.hris_templates import DEFAULT_HRIS_SETTINGS, HRIS_OVERTIME
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
 from model.helper.date_utils import format_date, try_parse_date
+from model.helper.log_parts import parts as log_parts
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +48,7 @@ class OvertimeComparator(BaseProcessor):
         source_ws = self.get_source_sheets(source_wb, overtime_settings.sheet_names)
         hris_ws = self.get_hris_source_sheets(hris_wb)
         
-        logger.info("Date Start: %s, Date End: %s", date_start_str, date_end_str)
+        logger.info("Date Start: %s, Date End: %s", date_start_str, date_end_str, extra=log_parts("start"))
         
         targets = {
             code: self.formatter.prepare_workbook(code, WorkbookType.COMPARE)
@@ -84,7 +85,8 @@ class OvertimeComparator(BaseProcessor):
         # Determine company code by ws title
         ws_title = ws.title
         sheet_company_code = self._company_code_from_sheet_title(ws_title)
-        logger.info("Processing sheet: %s for company code: %s", ws.title, sheet_company_code)
+        logger.info("Processing sheet: %s for company code: %s", ws.title, sheet_company_code,
+                    extra=log_parts("sheet", report="Overtime report", sheet=ws.title, company=sheet_company_code or ""))
             
         if not sheet_company_code:
             return
@@ -183,7 +185,7 @@ class OvertimeComparator(BaseProcessor):
         date_start_str: str, 
         date_end_str: str
     ) -> None:
-        logger.info("Processing HRIS sheet: %s", ws.title)
+        logger.info("Processing HRIS sheet: %s", ws.title, extra=log_parts("sheet", report="HRIS export", sheet=ws.title, company=""))
         
         # Extract dates from header row
         header_dates = []

@@ -7,6 +7,7 @@ from model.data_class.settings import OvertimeOptDrvSettings
 from model.helper.date_utils import format_date
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
+from model.helper.log_parts import parts as log_parts
 
 logger = logging.getLogger(__name__)
 
@@ -24,13 +25,13 @@ class OvertimeOptdrvExtractor(BaseProcessor):
         overtime_file: str,
         output_dir: Optional[str] = None,
     ):
-        logger.info("Starting extraction for file: %s", overtime_file)
+        logger.info("Starting extraction for file: %s", overtime_file, extra=log_parts("start"))
         overtime_settings = self.apply_overtime_optdrv_settings(settings)
         source_wb = self.load_source_wb(overtime_file)
         output_dir = self.get_output_dir(overtime_file, output_dir)
         source_ws = self.get_source_sheets(source_wb, overtime_settings.sheet_names)
         
-        logger.info("Date Start: %s, Date End: %s", date_start_str, date_end_str)
+        logger.info("Date Start: %s, Date End: %s", date_start_str, date_end_str, extra=log_parts("start"))
         
         targets = {
             code: self.formatter.prepare_workbook(code, WorkbookType.EXTRACT)
@@ -60,7 +61,7 @@ class OvertimeOptdrvExtractor(BaseProcessor):
         date_end_str: str
     ) -> None:
         """Process a single source worksheet and populate target workbooks."""
-        logger.info("Processing source sheet: %s", ws.title)
+        logger.info("Processing source sheet: %s", ws.title, extra=log_parts("sheet", report="OPTDRV Overtime report", sheet=ws.title, company=""))
         
         # Find last non-empty cell in row_counter_col, from bottom up
         last_data_row = settings.data_start_row

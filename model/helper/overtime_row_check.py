@@ -141,8 +141,11 @@ def check_overtime_row(
     employee: str,
     date_start_str: str,
     period: tuple[date, date],
-) -> list[str]:
-    """Problems with a filled-in overtime row, as messages for the log. Blank rows give none.
+) -> list[tuple[str, dict]]:
+    """Problems with a filled-in overtime row, as (message for the log, its parts for the Log
+    panel: sheet, rows, id, name, date, text). Blank rows give none.
+
+    employee is "ID NAME" ("" when the block has no ID).
 
     A row is filled in once its shift, start, finish, hours or total is (a total of 0 on its
     own doesn't count: reports often end with an empty row whose total formula gives 0).
@@ -158,8 +161,16 @@ def check_overtime_row(
         return []
 
     where = f'Overtime report (sheet "{ws.title}"), row {row}, {employee or "no ID"}'
+    emp_id, _, emp_name = employee.partition(" ")
+    shown_date = ""
     problems = []
     letter = get_column_letter
+
+    def add(text: str) -> None:
+        problems.append((f"{where}: {text}", {
+            "sheet": ws.title, "rows": f"Row {row}", "id": emp_id or "no ID", "name": emp_name,
+            "date": shown_date, "text": text,
+        }))
 
     # 1. The date, inside the payroll period
     row_date = None
@@ -169,40 +180,41 @@ def check_overtime_row(
         except Exception:
             row_date = None
         if row_date is None:
-            problems.append(f'{where}: the date "{_show(raw_date)}" in column {letter(settings.date_col)} can\'t be read')
+            add(f'the date "{_show(raw_date)}" in column {letter(settings.date_col)} can\'t be read')
         elif not (period[0] <= row_date <= period[1]):
-            problems.append(
-                f"{where}: date {row_date.isoformat()} is outside the payroll period "
+            add(
+                f"date {row_date.isoformat()} is outside the payroll period "
                 f"{period[0].isoformat()} to {period[1].isoformat()}, so it was skipped"
             )
     if row_date is not None:
         where = f"{where}, {row_date.isoformat()}"
+        shown_date = row_date.isoformat()
 
     # 2. Every column filled in; say when Extract and Compare leave the row out
     missing = [name for name, attr in ROW_FIELDS if _empty(cell(getattr(settings, attr)))]
     if missing:
         named = [f"{name} ({letter(getattr(settings, attr))})" for name, attr in ROW_FIELDS if name in missing]
         skipped = ", so the row was skipped" if NEEDED_TO_READ & set(missing) else ""
-        problems.append(f"{where}: {_and_list(named)} {'is' if len(named) == 1 else 'are'} empty{skipped}")
+        add(f"{_and_list(named)} {'is' if len(named) == 1 else 'are'} empty{skipped}")
 
     # Column J: hours and multiplier
     parsed = None
     if not _empty(hours_text):
         parsed = parse_hours(hours_text)
         if parsed is None:
-            problems.append(f'{where}: "{_show(hours_text)}" in column {letter(settings.ovt_hour_col)} can\'t be read as hours')
+            add(f'"{_show(hours_text)}" in column {letter(settings.ovt_hour_col)} can\'t be read as hours')
 
     # 3. Hours = finish - start (past midnight when the finish is earlier), if the template checks it
     if parsed and not _empty(start) and not _empty(finish):
         begin, end = parse_clock(start), parse_clock(finish)
         if begin is None or end is None:
             bad, col = (start, settings.ovt_start_col) if begin is None else (finish, settings.ovt_end_col)
-            problems.append(f'{where}: the time "{_show(bad)}" in column {letter(col)} can\'t be read')
+            add(f'the time "{_show(bad)}" in column {letter(col)} can\'t be read')
         elif settings.check_hours_against_start_and_finish:
             worked = end - begin if end >= begin else end + 24 - begin
             if abs(worked - parsed[0]) > TOLERANCE:
-                problems.append(
-                    f"{where}: {_clock_text(begin)} to {_clock_text(end)} is {_show(round(worked, 2))} hours, "
+                add(
+                    f"{_clock_text(begin)} to {_clock_text(end)} is {_show(round(worked, 2))} hours, "
                     f"but column {letter(settings.ovt_hour_col)} says {_show(hours_text)}"
                 )
 
@@ -211,10 +223,10 @@ def check_overtime_row(
         value = _number(total)
         expected = parsed[0] * parsed[1]
         if value is None:
-            problems.append(f'{where}: the total "{_show(total)}" in column {letter(settings.ovt_col)} can\'t be read')
+            add(f'the total "{_show(total)}" in column {letter(settings.ovt_col)} can\'t be read')
         elif abs(value - expected) > TOLERANCE:
-            problems.append(
-                f"{where}: total in column {letter(settings.ovt_col)} is {_show(value)}, "
+            add(
+                f"total in column {letter(settings.ovt_col)} is {_show(value)}, "
                 f"but {_show(hours_text)} makes {_show(round(expected, 2))}"
             )
 
@@ -223,8 +235,8 @@ def check_overtime_row(
     if not _empty(shift):
         key = shift_key(shift)
         if key not in SHIFTS:
-            problems.append(
-                f'{where}: shift "{_show(shift)}" isn\'t one Cellmate knows ({", ".join(SHIFTS)}), '
+            add(
+                f'shift "{_show(shift)}" isn\'t one Cellmate knows ({", ".join(SHIFTS)}), '
                 "so its hours weren't checked and Time In and Time Out are empty"
             )
         elif settings.check_overtime_against_shift_hours:
@@ -234,8 +246,8 @@ def check_overtime_row(
                 parts = shift_overlap(begin, end, parse_clock(shift_from), parse_clock(shift_to))
                 if parts:
                     inside = " and ".join(f"{_clock_text(a)} to {_clock_text(b)}" for a, b in parts)
-                    problems.append(
-                        f"{where}: overtime {_clock_text(begin)} to {_clock_text(end)} overlaps the {key} shift "
+                    add(
+                        f"overtime {_clock_text(begin)} to {_clock_text(end)} overlaps the {key} shift "
                         f"({shift_from} to {shift_to}) from {inside}"
                     )
     return problems
