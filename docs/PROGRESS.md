@@ -104,7 +104,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 ## PR 16: No empty output files
 - [x] A company with no rows isn't saved, with a line in the log; the message when nothing is saved
 - [x] Overtime Extract skips a sheet whose company isn't ticked, instead of stopping; a ticked company with no sheet is warned
-- [ ] Checks: tests, and the changed saved outputs reviewed
+- [x] Checks: tests, and the changed saved outputs reviewed
 
 ## PR 17: Department Check without "Not in HRIS"
 - [ ] Remove the "Not in HRIS" sheet; the log line, the tab subtitle and the README
