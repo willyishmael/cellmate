@@ -93,7 +93,7 @@ class OvertimeExtractor(BaseProcessor):
             # Rows with an ID start a new employee -> (ID, name); stops if the first data row has no ID
             blocks = self.find_overtime_blocks(ws, settings, last_data_row)
             self.log_rows_read(
-                ws, settings.data_start_row, last_data_row, settings.row_counter_col, len(blocks), unit="employee block"
+                ws, settings.data_start_row, last_data_row, len(blocks), unit="employee block"
             )
             self.check_repeated_employees(ws, blocks, seen_blocks)
 

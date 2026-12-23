@@ -120,7 +120,7 @@ class AttendanceComparator(BaseProcessor):
             ws, settings.data_start_row, last_data_row, settings.employee_id_col, settings.ignore_list
         )
         self.log_rows_read(
-            ws, settings.data_start_row, last_data_row, settings.row_counter_col, employees, ignored, (start_col, end_col)
+            ws, settings.data_start_row, last_data_row, employees, ignored, (start_col, end_col)
         )
         self.check_repeated_rows(
             ws, settings.data_start_row, last_data_row, settings.employee_id_col, settings.employee_name_col,

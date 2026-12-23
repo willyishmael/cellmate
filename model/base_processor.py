@@ -439,33 +439,30 @@ class BaseProcessor:
         return employees, ignored
 
     def log_rows_read(
-        self, ws: Worksheet, first_row: int, last_row: int, counter_col: int | None, employees: int,
+        self, ws: Worksheet, first_row: int, last_row: int, employees: int,
         ignored: int = 0, columns: tuple[int, int] | None = None, unit: str = "employee",
     ) -> None:
         """Log the rows read from a report sheet, so the template's rows can be checked against it.
 
-        e.g. 'Sheet "MSC": data rows 5 to 30 (26 rows, last row from column A), 24 employees, columns 7 to 36'
+        e.g. 'Sheet "MSC": data rows 5 to 30 (26 rows), 24 employees, columns 7 to 36'
 
-        counter_col: the column the last row was found from, or None (the HRIS export reads to its last row).
         unit: what employees counts, e.g. "employee block" in the overtime report, where a repeated employee
         counts twice.
         """
         rows = last_row - first_row + 1
-        how = [f"{rows} row{'' if rows == 1 else 's'}"]
-        if counter_col is not None:
-            how.append(f"last row from column {get_column_letter(counter_col)}")
+        count = f"{rows} row{'' if rows == 1 else 's'}"
         people = f"{employees} {unit}{'' if employees == 1 else 's'}"
         if ignored:
             people = f"{people}, {ignored} ignored"
         cols = [f"columns {columns[0]} to {columns[1]}"] if columns else []
-        message = ", ".join([f'Sheet "{ws.title}": data rows {first_row} to {last_row} ({", ".join(how)})', people, *cols])
-        panel = " · ".join([f"{first_row} to {last_row}", *how, people, *cols])  # "5 to 22 · 18 rows · ..."
+        message = ", ".join([f'Sheet "{ws.title}": data rows {first_row} to {last_row} ({count})', people, *cols])
+        panel = " · ".join([f"{first_row} to {last_row}", count, people, *cols])  # "5 to 22 · 18 rows · ..."
         logger.info(message, extra=log_parts("rows", text=panel))
 
     def log_hris_rows_read(self, ws: Worksheet, hris: HrisSettings, columns: tuple[int, int]) -> None:
         """Log the rows read from an HRIS export sheet, as for a report: from the first data row to the sheet's end."""
         employees, _ = self.count_employees(ws, hris.data_start_row, ws.max_row, hris.employee_id_col)
-        self.log_rows_read(ws, hris.data_start_row, ws.max_row, None, employees, columns=columns)
+        self.log_rows_read(ws, hris.data_start_row, ws.max_row, employees, columns=columns)
 
     def check_employee_name(self, ws: Worksheet, row: int, name_col: int, name) -> None:
         """Raise ValueError when a report row has an employee ID but no name."""

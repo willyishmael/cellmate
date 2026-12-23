@@ -52,7 +52,7 @@ def test_overtime_extract(workdir, records):
         {"kind": "sheet", "report": "Overtime report", "sheet": "TMP", "company": "TMP"},
         {"kind": "sheet", "report": "Overtime report", "sheet": "PTM", "company": "PTM"},
     ]
-    assert by_kind(found, "rows")[0][1]["text"] == "9 to 23 · 15 rows · last row from column K · 6 employee blocks"
+    assert by_kind(found, "rows")[0][1]["text"] == "9 to 23 · 15 rows · 6 employee blocks"
 
     rows = {(p["sheet"], p["rows"], p["text"][:20]): (m, p) for m, p in by_kind(found, "row")}
     message, p = rows[("PTM", "Row 27", "finish (I) is empty")]
@@ -96,7 +96,7 @@ def test_attendance(workdir, records):
     assert without_parts(found) == []
     assert [p["report"] for _, p in by_kind(found, "sheet")] == ["Attendance report"]
     assert by_kind(found, "rows")[0][1]["text"] == (
-        "5 to 22 · 18 rows · last row from column A · 17 employees, 1 ignored · columns 6 to 35")
+        "5 to 22 · 18 rows · 17 employees, 1 ignored · columns 6 to 35")
     [(_, p)] = by_kind(found, "row")
     assert p == {"kind": "row", "sheet": "MSC", "rows": "Cell G4", "id": "", "name": "", "date": "",
                  "text": "date row: 2025-11-27 is not the next day (expected 2026-11-27)"}
