@@ -2,7 +2,7 @@ import logging
 from typing import Optional
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
-from model.base_processor import BaseProcessor
+from model.base_processor import OPTDRV_TWICE, BaseProcessor
 from model.data_class.settings import HrisSettings, OvertimeOptDrvSettings
 from model.helper.hris_templates import DEFAULT_HRIS_SETTINGS, HRIS_OVERTIME
 from model.helper.date_utils import format_date
@@ -18,7 +18,8 @@ class OvertimeOptdrvComparator(BaseProcessor):
         super().__init__()
         self.formatter = formatter or ExportFileFormatter()
         self.overtime_index: dict[str, dict] = {}
-        
+        self.seen_rows: list[tuple[str, int, str, str]] = []  # this run's rows, for check_repeated_rows
+
     def compare(
         self,
         settings: dict,
@@ -30,7 +31,8 @@ class OvertimeOptdrvComparator(BaseProcessor):
         output_dir: Optional[str] = None,
     ) -> None:
         self.overtime_index = {}
-        
+        self.seen_rows = []
+
         overtime_settings = self.apply_overtime_optdrv_settings(settings)
         # The "HRIS" template's layout; without one (as in the tests), today's layout
         hris = self.apply_hris_settings(hris_settings or DEFAULT_HRIS_SETTINGS[HRIS_OVERTIME], HRIS_OVERTIME)
@@ -102,6 +104,10 @@ class OvertimeOptdrvComparator(BaseProcessor):
         employees, _ = self.count_employees(ws, settings.data_start_row, last_data_row, settings.employee_id_col)
         self.log_rows_read(
             ws, settings.data_start_row, last_data_row, settings.row_counter_col, employees, columns=(start_col, end_col)
+        )
+        self.check_repeated_rows(
+            ws, settings.data_start_row, last_data_row, settings.employee_id_col, settings.employee_name_col,
+            self.seen_rows, "OPTDRV Overtime report", OPTDRV_TWICE
         )
             
         for row in range(settings.data_start_row, last_data_row + 1):

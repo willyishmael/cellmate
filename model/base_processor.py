@@ -13,6 +13,10 @@ from model.helper.overtime_row_check import SHIFTS, check_overtime_row, payroll_
 
 logger = logging.getLogger(__name__)
 
+# What Extract and Compare do with an employee's two rows in one sheet, for check_repeated_rows
+ATTENDANCE_TWICE = "Extract copies both; Compare uses the first on a day both fill."
+OPTDRV_TWICE = "Extract copies both; Compare adds their hours on the same day."
+
 class BaseProcessor:
     
     def apply_attendance_settings(self, settings: dict[str, any]) -> AttendanceSettings:
@@ -269,17 +273,21 @@ class BaseProcessor:
 
     def check_repeated_employees(
         self, ws: Worksheet, blocks: dict[int, tuple[str, str]], seen: list[tuple[str, int, str, str]],
+        report: str = "Overtime report", unit: str = "block",
+        twice_text: str = "Their hours on the same day are added together.",
     ) -> None:
-        """Warn about overtime report blocks that repeat an employee, or share an ID or a name (warn only).
+        """Warn about blocks (or rows) that repeat an employee, or share an ID or a name (warn only).
 
         blocks: this sheet's {first row: (ID, name)}. seen: (sheet, row, ID, name) of the blocks
         read so far in this run, from this and earlier sheets; this sheet's blocks are added.
-        - Inside one sheet, the same employee twice is warned: their hours on the same day are
-          added together, which is usually a copy-paste mistake.
+        - Inside one sheet, the same employee twice is warned, with twice_text saying what
+          happens to them. It is usually a copy-paste mistake.
         - The same employee in two sheets is expected, so not warned.
         - The same ID with a different name, or the same name with a different ID, is warned
           inside a sheet and across sheets.
         Each block is warned against the first earlier block it matches, so each pair once.
+        report and unit name them in the warning: "Overtime report" and its blocks, or the
+        Attendance and OPTDRV reports' rows (see check_repeated_rows).
         """
         def norm(name: str) -> str:
             return " ".join(name.split()).upper()
@@ -300,35 +308,52 @@ class BaseProcessor:
                 elif names_match and name and same_name is None:  # two blocks with no name aren't a match
                     same_name = other
 
+            def warn(earlier, who: str, emp: str, person: str, text: str) -> None:
+                where = self._block_pair(report, ws.title, earlier, row)
+                logger.warning(f"{where}: {who} {text}",
+                               extra=self._pair_parts(ws.title, earlier, row, emp, person, text, unit))
+
             if twice:
-                text = "has two blocks. Their hours on the same day are added together."
-                logger.warning(f"{self._block_pair(ws.title, twice, row)}: {emp_id} {name} {text}",
-                               extra=self._pair_parts(ws.title, twice, row, emp_id, name, text))
+                warn(twice, f"{emp_id} {name}", emp_id, name, f"has two {unit}s. {twice_text}")
             if same_id:
-                text = f"is {show(same_id[3])} in one and {show(name)} in the other."
-                logger.warning(f"{self._block_pair(ws.title, same_id, row)}: {emp_id} {text}",
-                               extra=self._pair_parts(ws.title, same_id, row, emp_id, "", text))
+                warn(same_id, emp_id, emp_id, "", f"is {show(same_id[3])} in one and {show(name)} in the other.")
             if same_name:
-                text = f"has ID {same_name[2]} in one and {emp_id} in the other."
-                logger.warning(f"{self._block_pair(ws.title, same_name, row)}: {name} {text}",
-                               extra=self._pair_parts(ws.title, same_name, row, "", name, text))
+                warn(same_name, name, "", name, f"has ID {same_name[2]} in one and {emp_id} in the other.")
             seen.append((ws.title, row, emp_id, name))
 
-    @staticmethod
-    def _block_pair(sheet: str, earlier: tuple[str, int, str, str], row: int) -> str:
-        """Where two blocks are: 'Overtime report (sheet "TMP"), rows 9 and 40', or both sheets."""
-        if earlier[0] == sheet:
-            return f'Overtime report (sheet "{sheet}"), rows {earlier[1]} and {row}'
-        return f'Overtime report, sheet "{earlier[0]}" row {earlier[1]} and sheet "{sheet}" row {row}'
+    def check_repeated_rows(
+        self, ws: Worksheet, first_row: int, last_row: int, id_col: int, name_col: int,
+        seen: list[tuple[str, int, str, str]], report: str, twice_text: str, ignore_list: list[str] = (),
+    ) -> None:
+        """A one-row-per-employee report (Attendance, OPTDRV): check_repeated_employees on its rows.
+
+        Rows without an ID, and IDs on the ignore list, are left out, as Extract and Compare leave them out.
+        """
+        rows = {}
+        for row in range(first_row, last_row + 1):
+            raw_id = ws.cell(row=row, column=id_col).value
+            emp_id = self._text(raw_id) if raw_id else ""
+            if emp_id and emp_id not in ignore_list:
+                rows[row] = (emp_id, self._text(ws.cell(row=row, column=name_col).value))
+        self.check_repeated_employees(ws, rows, seen, report=report, unit="row", twice_text=twice_text)
 
     @staticmethod
-    def _pair_parts(sheet: str, earlier: tuple[str, int, str, str], row: int, emp_id: str, name: str, text: str) -> dict:
+    def _block_pair(report: str, sheet: str, earlier: tuple[str, int, str, str], row: int) -> str:
+        """Where two blocks are: 'Overtime report (sheet "TMP"), rows 9 and 40', or both sheets."""
+        if earlier[0] == sheet:
+            return f'{report} (sheet "{sheet}"), rows {earlier[1]} and {row}'
+        return f'{report}, sheet "{earlier[0]}" row {earlier[1]} and sheet "{sheet}" row {row}'
+
+    @staticmethod
+    def _pair_parts(
+        sheet: str, earlier: tuple[str, int, str, str], row: int, emp_id: str, name: str, text: str, unit: str,
+    ) -> dict:
         """The Log panel's parts for a repeated-employee warning, listed under this sheet."""
         if earlier[0] == sheet:
             rows = f"Rows {earlier[1]}, {row}"
         else:
             rows = f"Row {row}"
-            text = f'{text} (The other block is in sheet "{earlier[0]}", row {earlier[1]}.)'
+            text = f'{text} (The other {unit} is in sheet "{earlier[0]}", row {earlier[1]}.)'
         return log_parts("row", sheet=sheet, rows=rows, id=emp_id, name=name, date="", text=text)
 
     @staticmethod

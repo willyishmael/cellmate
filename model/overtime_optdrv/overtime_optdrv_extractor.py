@@ -2,7 +2,7 @@ import logging
 from typing import Optional
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
-from model.base_processor import BaseProcessor
+from model.base_processor import OPTDRV_TWICE, BaseProcessor
 from model.data_class.settings import OvertimeOptDrvSettings
 from model.helper.date_utils import format_date
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
@@ -16,6 +16,7 @@ class OvertimeOptdrvExtractor(BaseProcessor):
     def __init__(self, formatter: Optional[ExportFileFormatter] = None):
         super().__init__()
         self.formatter = formatter or ExportFileFormatter()
+        self.seen_rows: list[tuple[str, int, str, str]] = []  # this run's rows, for check_repeated_rows
         
     def extract(
         self,
@@ -39,6 +40,7 @@ class OvertimeOptdrvExtractor(BaseProcessor):
             if checked
         }
 
+        self.seen_rows = []
         for ws in source_ws:
             self._process_source_sheet(ws, overtime_settings, targets, date_start_str, date_end_str)
             
@@ -91,6 +93,10 @@ class OvertimeOptdrvExtractor(BaseProcessor):
         employees, _ = self.count_employees(ws, settings.data_start_row, last_data_row, settings.employee_id_col)
         self.log_rows_read(
             ws, settings.data_start_row, last_data_row, settings.row_counter_col, employees, columns=(start_col, end_col)
+        )
+        self.check_repeated_rows(
+            ws, settings.data_start_row, last_data_row, settings.employee_id_col, settings.employee_name_col,
+            self.seen_rows, "OPTDRV Overtime report", OPTDRV_TWICE
         )
         
         for row in range(settings.data_start_row, last_data_row + 1):
