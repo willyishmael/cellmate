@@ -568,6 +568,10 @@ Approved by William on 2026-12-23. After PR 19.
 Added at William's request on 2026-12-23.
 - The shift warning says only the overtime hours and the shift: `overtime 11:00 to 14:00 overlaps the SIANG shift`. It no longer lists the shift's hours, its break or the overlapping part.
 
+### Version 2.17.0
+Added at William's request on 2026-12-23.
+- The version 2.17.0 in `model/version.py`, in this PR, ready to tag once it is merged.
+
 ## Dropped
 - #6 sort exported data.
 - Open folder button.
