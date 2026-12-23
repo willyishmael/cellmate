@@ -3,6 +3,7 @@ from typing import Optional
 from model.attendance.attendance_extractor import AttendanceExtractor
 from model.attendance.attendance_comparator import AttendanceComparator
 from model.data_class.result import Result
+from model.helper.log_parts import parts as log_parts
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,7 @@ class AttendanceViewModel:
             self.errors = []
             return Result(success=True, data=saved)  # the files saved
         except Exception as e:
-            logger.exception("Extract failed")
+            logger.exception("Extract failed", extra=log_parts("stop"))
             self.attendance_data = []
             self.errors = [str(e)]
             return Result(success=False, data=[], message=str(e))
@@ -48,7 +49,7 @@ class AttendanceViewModel:
             self.errors = []
             return Result(success=True, data=saved)  # the files saved
         except Exception as e:
-            logger.exception("Compare failed")
+            logger.exception("Compare failed", extra=log_parts("stop"))
             self.attendance_data = []
             self.errors = [str(e)]
             return Result(success=False, data=[], message=str(e))

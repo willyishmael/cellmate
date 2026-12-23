@@ -131,3 +131,45 @@ def test_department_check(workdir, records):
         {"kind": "result", "label": "Overtime not in reports", "value": "2 day(s)"}]
     [(_, p)] = [x for x in by_kind(found, "row") if x[1]["sheet"] == "Rekap Lembur"]
     assert (p["rows"], p["date"], p["text"]) == ("Row 2", "2026-12-02", '"abc" in column 14 is not a number; skipped')
+
+
+class Fails:
+    """An extractor, comparator or checker whose every call raises."""
+
+    def __getattr__(self, name):
+        def fail(*args, **kwargs):
+            raise ValueError("The HRIS export has no column for 2026-12-31.")
+        return fail
+
+
+def view_model_runs():
+    from view_model.attendance_view_model import AttendanceViewModel
+    from view_model.department_check_view_model import DepartmentCheckViewModel
+    from view_model.overtime_optdrv_view_model import OvertimeOptDrvViewModel
+    from view_model.overtime_view_model import OvertimeViewModel
+    run = (START, END, "report.xlsx")
+    for vm in (AttendanceViewModel, OvertimeViewModel, OvertimeOptDrvViewModel):
+        name = vm.__name__
+        method = "attendance" if vm is AttendanceViewModel else "overtime"
+        yield f"{name} Extract", lambda vm=vm, m=method: getattr(vm(Fails(), Fails()), f"extract_{m}")({}, *run)
+        yield f"{name} Compare", lambda vm=vm, m=method: getattr(vm(Fails(), Fails()), f"compare_{m}")(
+            {}, *run, "hris.xlsx")
+    yield "Department Check", lambda: DepartmentCheckViewModel(Fails()).check_department(
+        {}, {}, None, *run, "overtime.xlsx", None, "hris.xlsx", {})
+
+
+@pytest.mark.parametrize("name, run", list(view_model_runs()), ids=lambda x: x if isinstance(x, str) else "")
+def test_a_run_that_stops_says_so(name, run, caplog):
+    caplog.set_level(logging.INFO)
+    assert not run().success
+    [line] = [r for r in caplog.records if r.levelno >= logging.ERROR]
+    assert of(line) == {"kind": "stop"}
+    assert str(line.exc_info[1]) == "The HRIS export has no column for 2026-12-31."
+
+
+def test_a_job_that_raises_stops_the_worker(qapp, caplog):
+    from ui.widget.worker import Worker
+    caplog.set_level(logging.INFO)
+    Worker(Fails().extract).run()  # on this thread
+    [line] = [r for r in caplog.records if r.levelno >= logging.ERROR]
+    assert (line.getMessage(), of(line)) == ("Background job failed", {"kind": "stop"})

@@ -3,6 +3,7 @@ from typing import Optional
 
 from model.data_class.result import Result
 from model.department_check.department_checker import DepartmentChecker
+from model.helper.log_parts import parts as log_parts
 
 logger = logging.getLogger(__name__)
 
@@ -33,5 +34,5 @@ class DepartmentCheckViewModel:
             )
             return Result(success=True, data=str(path))
         except Exception as e:
-            logger.exception("Department check failed")
+            logger.exception("Department check failed", extra=log_parts("stop"))
             return Result(success=False, data=None, message=str(e))

@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 
 # tone -> (light mode, dark mode)
 _TONES = {
+    "info": ("#0a64d6", "#5aa9ff"),
     "ok": ("#2e7d32", "#66bb6a"),
     "warn": ("#d97706", "#ffa94d"),
     "ahead": ("#a68b00", "#e6c84f"),
@@ -46,7 +47,7 @@ def accent() -> str:
 
 
 def tone(name: str) -> str:
-    """A status colour: "ok", "warn", "ahead", "error" or "muted"."""
+    """A status colour: "info", "ok", "warn", "ahead", "error" or "muted"."""
     if name == "muted":
         return muted()
     light, dark = _TONES[name]

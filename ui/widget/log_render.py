@@ -46,9 +46,13 @@ class LogDocument:
     def add(self, level: str, parts: dict | None, message: str, error_text: str = "") -> None:
         """One log record. parts: its fields from model.helper.log_parts, or None."""
         kind = parts["kind"] if parts else None
+        if level == ERROR and kind != "stop":
+            # The run went on (e.g. a save that worked on a second try): a warning to check
+            level = WARNING
+            message = f"{message}: {error_text}" if error_text else message
         if level == WARNING:
             self.warnings += 1
-        if level == ERROR:
+        if kind == "stop":
             self._section(None)
             self._add({"type": "error", "text": " ".join((error_text or message).split())})
         elif kind == "start":
@@ -114,7 +118,9 @@ class LogDocument:
     # --- drawing ----------------------------------------------------------------------
 
     def html(self, colours: dict[str, str]) -> str:
-        """The lines as HTML. colours: "text", "muted", "warn", "error", "ok", "accent" as #rrggbb."""
+        """The lines as HTML. colours, as #rrggbb: "muted" (grey labels and details), "run" (blue
+        run heading), "warn" (amber ▲), "error" (red ✕) and "ok" (green ✓). Other text keeps the
+        view's own colour."""
         rows = "".join(_row(e, colours) for e in self.entries)
         return f'<table width="100%" cellspacing="0" cellpadding="1">{rows}</table>'
 
@@ -139,13 +145,13 @@ def _indent(n: int) -> str:
 
 
 def _row(e: dict, c: dict[str, str]) -> str:
+    """One entry as a table row. Only the markers are coloured; what they mark keeps the text colour."""
     t = e["type"]
-    level = e.get("level")
-    tone = c["warn"] if level == WARNING else c["error"] if level == ERROR else None
+    warn = e.get("level") == WARNING
     if t == "gap":
         return '<tr><td colspan="7" height="8"></td></tr>'
     if t == "run":
-        cells = _td(_span(e["title"], c["muted"], bold=True) + " " + _span(e["time"], c["muted"]), 0, 7)
+        cells = _td(_span(e["title"], c["run"], bold=True) + " " + _span(e["time"], c["muted"]), 0, 7)
     elif t == "details":
         cells = _indent(1) + _td(_span(e["text"], c["muted"]), 1, 6)
     elif t == "heading":
@@ -156,22 +162,23 @@ def _row(e: dict, c: dict[str, str]) -> str:
     elif t == "result":
         cells = _indent(2) + _td(_span(e["label"], c["muted"]), 2, 2) + _td(_span(e["value"], bold=True), 4, 3)
     elif t == "row":
-        lead = "" if e["again"] else f"▲ {e['lead']}"
+        lead = "" if e["again"] else ("▲ " if warn else "") + e["lead"]
         values = ("", "", "") if e["again"] else (e["id"], e["name"], e["date"])
-        cells = (_indent(2) + _td(_span(lead, tone), 2)
-                 + "".join(_td(_span(v, tone), i) for i, v in zip((3, 4, 5), values))
-                 + _td(_span(e["text"], tone), 6))
+        cells = (_indent(2) + _td(_span(lead, c["warn"] if warn else None), 2)
+                 + "".join(_td(_e(v), i) for i, v in zip((3, 4, 5), values))
+                 + _td(_e(e["text"]), 6))
     elif t == "line":
-        marker = "▲ " if level == WARNING else ""
-        cells = _indent(2) + _td(_span(marker + e["text"], tone), 2, 5)
+        marker = _span("▲", c["warn"]) + " " if warn else ""
+        cells = _indent(2) + _td(marker + _e(e["text"]), 2, 5)
     elif t == "saved":
-        note = " " + _span(f"({e['note']})", c["warn"]) if e["note"] else ""
-        cells = _indent(2) + _td(_span("✓ Saved"), 2) + _td(_e(e["name"]) + note, 3, 4)
+        note = ""
+        if e["note"]:
+            note = " " + (_span("▲", c["warn"]) + " " + _e(e["note"]) if warn else _span(f"({e['note']})", c["muted"]))
+        cells = _indent(2) + _td(_span("✓ Saved", c["ok"]), 2) + _td(_e(e["name"]) + note, 3, 4)
     elif t == "error":
-        cells = _indent(2) + _td(_span("✕ Stopped", c["error"]), 2) + _td(_span(e["text"], c["error"]), 3, 4)
+        cells = _indent(2) + _td(_span("✕ Stopped", c["error"]), 2) + _td(_e(e["text"]), 3, 4)
     elif t == "done":
-        colour = {"error": c["error"], "warn": None, "ok": None}[e["outcome"]]
-        cells = _indent(1) + _td(_span(e["text"], colour, bold=True), 1, 6)
+        cells = _indent(1) + _td(_span(e["text"], c[e["outcome"]], bold=True), 1, 6)
     else:
         return ""
     return f"<tr>{cells}</tr>"

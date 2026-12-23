@@ -3,6 +3,8 @@ import threading
 
 from PySide6.QtCore import QThread, Signal
 
+from model.helper.log_parts import parts as log_parts
+
 logger = logging.getLogger(__name__)
 
 
@@ -27,7 +29,7 @@ class Worker(QThread):
             result = self.func(*self.args)
             self.finished.emit(result)
         except Exception as e:
-            logger.exception("Background job failed")
+            logger.exception("Background job failed", extra=log_parts("stop"))
             self.error.emit(str(e))
         finally:
             self.ended_in_thread.emit(threading.get_ident())

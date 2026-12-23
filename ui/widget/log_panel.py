@@ -52,12 +52,11 @@ def colours() -> dict[str, str]:
     palette = QApplication.palette()
     text, base = palette.color(QPalette.WindowText), palette.color(QPalette.Base)
     return {
-        "text": text.name(),
         "muted": _mix(text, base, 0.55),
+        "run": theme.tone("info"),
         "warn": theme.tone("warn"),
         "error": theme.tone("error"),
         "ok": theme.tone("ok"),
-        "accent": theme.accent(),
     }
 
 

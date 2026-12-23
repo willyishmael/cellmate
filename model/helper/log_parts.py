@@ -16,6 +16,8 @@ Kinds and their fields:
 - "saved": a file saved. path.
 - "no_data": a company with no file saved. company, text.
 - "result": what a run found. label, value.
+- "stop": the run stopped (the error comes with the record). Other errors, such as a save
+  that worked on a second try, show as warnings.
 """
 
 ATTR = "cellmate"

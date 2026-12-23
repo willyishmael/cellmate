@@ -9,8 +9,7 @@ import pytest
 from model.helper.log_parts import parts
 from ui.widget.log_render import ERROR, INFO, WARNING, LogDocument
 
-COLOURS = {"text": "#000001", "muted": "#000002", "warn": "#000003", "error": "#000004",
-           "ok": "#000005", "accent": "#000006"}
+COLOURS = {"muted": "#000002", "run": "#000006", "warn": "#000003", "error": "#000004", "ok": "#000005"}
 
 
 def row(rows="Row 21", id="OBI-1", name="KARYAWAN 08", date="2026-12-03", text="finish (I) is empty",
@@ -107,11 +106,26 @@ def test_results_under_one_heading():
 
 def test_a_stop_shows_the_reason_on_one_line():
     doc = LogDocument()
-    doc.add(ERROR, None, "Background job failed", "The HRIS export has no column\n   for 2026-12-31.")
-    doc.add(ERROR, None, "Something failed")
+    doc.add(ERROR, p("stop"), "Compare failed", "The HRIS export has no column\n   for 2026-12-31.")
+    doc.add(ERROR, p("stop"), "Something failed")
     assert doc.entries == [
         {"type": "error", "text": "The HRIS export has no column for 2026-12-31."},
         {"type": "error", "text": "Something failed"},
+    ]
+    assert doc.warnings == 0
+
+
+def test_an_error_the_run_got_past_is_a_warning_to_check():
+    doc = LogDocument()
+    doc.add(ERROR, None, "Initial save failed for /out/a.xlsx", "[Errno 13] Permission denied")
+    doc.add(WARNING, p("saved", path="/out/a.xlsx", note="a copy with values only"), "Saved value-only copy")
+    doc.end_run(True)
+    assert doc.entries == [
+        {"type": "line", "level": WARNING, "text": "Initial save failed for /out/a.xlsx: [Errno 13] Permission denied"},
+        {"type": "heading", "text": "Saved", "note": ""},
+        {"type": "kv", "label": "Folder", "value": "/out"},
+        {"type": "saved", "level": WARNING, "name": "a.xlsx", "note": "a copy with values only"},
+        {"type": "done", "text": "Done · 1 file saved · 2 warnings to check", "outcome": "warn"},
     ]
 
 
@@ -162,15 +176,33 @@ def test_html_escapes_text_from_the_workbook():
     assert "&lt;b&gt;&amp;.xlsx" in html and "A &lt;script&gt;" in html and "x &amp; y" in html
 
 
-def test_html_colours():
+def test_html_colours_mark_only_the_markers():
     doc = LogDocument()
+    doc.start_run("Overtime · Extract", "10:00:00", "overtime_msc.xlsx")
+    doc.add(INFO, p("rows", text="9 to 23"), "")
     doc.add(WARNING, row(), "")
-    doc.add(ERROR, None, "", "boom")
-    doc.end_run(False)
+    doc.add(WARNING, None, "a plain warning")
+    doc.add(INFO, p("saved", path="/out/a.xlsx"), "")
+    doc.add(ERROR, p("stop"), "Compare failed", "boom")
     html = doc.html(COLOURS)
-    assert 'color:#000003;">▲ Row 21' in html
-    assert 'color:#000004;">✕ Stopped' in html
-    assert 'color:#000004;font-weight:600;">Stopped · nothing saved' in html
+    assert 'color:#000006;font-weight:600;">Overtime · Extract</span> <span style="color:#000002;">10:00:00' in html
+    assert 'color:#000002;">overtime_msc.xlsx' in html                                   # details grey
+    assert 'color:#000002;">Rows read' in html and '>9 to 23</td>' in html             # label grey, value not
+    assert 'color:#000003;">▲ Row 21</span>' in html                                  # amber marker
+    assert '>OBI-1</td>' in html and '>finish (I) is empty</td>' in html              # text in the text colour
+    assert 'color:#000003;">▲</span> a plain warning</td>' in html
+    assert 'color:#000005;">✓ Saved</span>' in html and '>a.xlsx</td>' in html
+    assert 'color:#000004;">✕ Stopped</span>' in html and '>boom</td>' in html
+
+
+@pytest.mark.parametrize("ok, warning, colour", [(True, False, "#000005"), (True, True, "#000003"),
+                                                  (False, False, "#000004")])
+def test_last_line_colour(ok, warning, colour):
+    doc = LogDocument()
+    if warning:
+        doc.add(WARNING, None, "a warning")
+    doc.end_run(ok)
+    assert f'color:{colour};font-weight:600;">{"Done" if ok else "Stopped"} · nothing saved' in doc.html(COLOURS)
 
 
 # --- the panel ------------------------------------------------------------------------------
@@ -232,7 +264,7 @@ def test_panel_stopped_run(panel):
     try:
         raise ValueError("The HRIS export has no column for 2026-12-31.")
     except ValueError:
-        logging.getLogger("ui.widget.worker").exception("Background job failed")
+        logging.getLogger("view_model.overtime_view_model").exception("Compare failed", extra=parts("stop"))
     worker.error.emit("The HRIS export has no column for 2026-12-31.")
 
     assert panel.document.entries[-2:] == [
@@ -247,3 +279,12 @@ def test_panel_clear(panel):
     assert panel.text.toPlainText()
     panel.clear()
     assert panel.document.entries == [] and panel.text.toPlainText() == ""
+
+
+def test_panel_colours(qapp):
+    from ui.widget import theme
+    from ui.widget.log_panel import colours
+    c = colours()
+    assert set(c) == set(COLOURS)
+    assert c["run"] == ("#5aa9ff" if theme.is_dark() else "#0a64d6")  # blue, whatever the system accent
+    assert (c["warn"], c["error"], c["ok"]) == (theme.tone("warn"), theme.tone("error"), theme.tone("ok"))
