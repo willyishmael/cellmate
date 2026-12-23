@@ -19,18 +19,18 @@ logger = logging.getLogger(__name__)
 ALL_CODES = ("PM", "PTM", "TMP")  # the whole department, whatever the templates upload
 
 SHEET_OVERTIME = "Overtime not in reports"
-SHEET_NOT_IN_HRIS = "Not in HRIS"
 NOTHING = "Nothing to report."
 
 
 class DepartmentChecker(BaseProcessor):
     """Check a department's manual reports against the HRIS overtime export.
 
-    The attendance report's employee IDs define the department. The check lists:
-    - HRIS overtime for a department employee on a day with no entry in the
-      overtime or OPTDRV Overtime report;
-    - employee IDs in any of the reports that have no row in the HRIS export.
-    IDs on the attendance template's ignore list are left out everywhere.
+    The attendance report's employee IDs define the department. The check lists HRIS
+    overtime for a department employee on a day with no entry in the overtime or
+    OPTDRV Overtime report. IDs on the attendance template's ignore list are left out.
+
+    Employees missing from HRIS aren't listed: the HRIS export has only the
+    employees whose overtime was uploaded.
     """
 
     def __init__(self, formatter: Optional[ExportFileFormatter] = None):
@@ -63,33 +63,23 @@ class DepartmentChecker(BaseProcessor):
         # Department employees: ID -> name, from the attendance report
         department = self._read_attendance(attendance_file, attendance, date_start_str, date_end_str)
 
-        # Overtime entries in the manual reports: (date, ID), and the IDs found in each report
+        # Overtime entries in the manual reports: (date, ID)
         entries: set[tuple[str, str]] = set()
-        found_in: dict[str, list[str]] = {emp_id: ["Attendance"] for emp_id in department}
-        names = dict(department)
         if overtime_file:
-            for emp_id, name in self._read_overtime(overtime_settings, overtime_file, date_start_str, date_end_str, entries):
-                self._note(found_in, names, emp_id, name, "Overtime")
+            self._read_overtime(overtime_settings, overtime_file, date_start_str, date_end_str, entries)
         if optdrv_file:
-            for emp_id, name in self._read_optdrv(optdrv_settings, optdrv_file, date_start_str, date_end_str, entries):
-                self._note(found_in, names, emp_id, name, "OPTDRV Overtime")
+            self._read_optdrv(optdrv_settings, optdrv_file, date_start_str, date_end_str, entries)
 
-        hris_ids, hris_overtime = self._read_hris(hris_file, hris, date_start_str, date_end_str)
+        hris_overtime = self._read_hris(hris_file, hris, date_start_str, date_end_str)
 
         overtime_rows = sorted(
             (emp_id, date, department[emp_id], hours)
             for (date, emp_id), hours in hris_overtime.items()
             if emp_id in department and emp_id not in ignored and (date, emp_id) not in entries
         )
-        missing_rows = sorted(
-            (emp_id, names.get(emp_id, ""), ", ".join(reports))
-            for emp_id, reports in found_in.items()
-            if emp_id not in hris_ids and emp_id not in ignored
-        )
-        logger.info("Overtime not in reports: %s day(s). Not in HRIS: %s employee(s).",
-                    len(overtime_rows), len(missing_rows))
+        logger.info("Overtime not in reports: %s day(s).", len(overtime_rows))
 
-        wb = self._build_workbook(overtime_rows, missing_rows)
+        wb = self._build_workbook(overtime_rows)
         return self._save(wb, attendance_file, attendance_settings.get("template_name"), date_start_str, date_end_str, output_dir)
 
     # --- reading ------------------------------------------------------------------------
@@ -124,8 +114,8 @@ class DepartmentChecker(BaseProcessor):
                 employees.setdefault(emp_id, self._text(name))
         return employees
 
-    def _read_overtime(self, settings: dict, path: str, start: str, end: str, entries: set):
-        """Yield (ID, name) for each employee in the overtime report; add its entries to `entries`.
+    def _read_overtime(self, settings: dict, path: str, start: str, end: str, entries: set) -> None:
+        """Add the overtime report's entries to `entries`.
 
         Read by the Overtime compare's own rules, so both agree on what an entry is.
         """
@@ -137,30 +127,22 @@ class DepartmentChecker(BaseProcessor):
             reader._process_overtime_sheet(ws, parsed, targets, start, end)
         for record in reader.overtime_index.values():
             entries.add((record["date"], self._text(record["employee_id"])))
-        for emp_id, info in reader.report_employees.items():
-            yield self._text(emp_id), self._text(info.get("name"))
 
-    def _read_optdrv(self, settings: dict, path: str, start: str, end: str, entries: set):
-        """Yield (ID, name) for each employee in the OPTDRV Overtime report; add its entries to `entries`."""
+    def _read_optdrv(self, settings: dict, path: str, start: str, end: str, entries: set) -> None:
+        """Add the OPTDRV Overtime report's entries to `entries`."""
         reader = OvertimeOptdrvComparator(self.formatter)
         parsed = reader.apply_overtime_optdrv_settings(settings)
         wb = reader.load_source_wb(path)
         targets = {code: None for code in ALL_CODES}
         for ws in reader.get_source_sheets(wb, parsed.sheet_names):
             reader._process_overtime_sheet(ws, parsed, targets, start, end)
-        seen = set()
         for record in reader.overtime_index.values():
-            emp_id = self._text(record["employee_id"])
             if not record.get("manual_blank"):
-                entries.add((record["date"], emp_id))
-            if emp_id not in seen:
-                seen.add(emp_id)
-                yield emp_id, self._text(record.get("employee_name"))
+                entries.add((record["date"], self._text(record["employee_id"])))
 
     def _read_hris(self, path: str, hris: HrisSettings, start: str, end: str):
-        """Return (every employee ID in the export, {(date, ID): overtime} for non-zero days in the period)."""
+        """Return {(date, ID): overtime} for the non-zero days in the period."""
         wb = self.load_hris_wb(path)
-        ids: set[str] = set()
         overtime: dict[tuple[str, str], float] = {}
         for ws in self.get_hris_source_sheets(wb):
             logger.info("Reading HRIS sheet: %s", ws.title)
@@ -177,7 +159,6 @@ class DepartmentChecker(BaseProcessor):
                 if not raw_id or not self._text(raw_id):  # skipped by the Overtime compare too
                     continue
                 emp_id = self._text(raw_id)
-                ids.add(emp_id)
                 for col in range(start_col, end_col + 1):
                     date = ws.cell(row=hris.date_header_row, column=col).value
                     value = ws.cell(row=row, column=col).value
@@ -193,7 +174,7 @@ class DepartmentChecker(BaseProcessor):
                         continue
                     key = (format_date(date, start), emp_id)
                     overtime[key] = overtime.get(key, 0) + hours
-        return ids, overtime
+        return overtime
 
     def _last_data_row(self, ws: Worksheet, data_start_row: int, row_counter_col: int) -> int:
         for row in range(ws.max_row, data_start_row - 1, -1):
@@ -202,18 +183,9 @@ class DepartmentChecker(BaseProcessor):
                 return row
         return data_start_row
 
-    @staticmethod
-    def _note(found_in: dict, names: dict, emp_id: str, name: str, report: str) -> None:
-        if not emp_id:
-            return
-        reports = found_in.setdefault(emp_id, [])
-        if report not in reports:
-            reports.append(report)
-        names.setdefault(emp_id, name)
-
     # --- output -------------------------------------------------------------------------
 
-    def _build_workbook(self, overtime_rows: list[tuple], missing_rows: list[tuple]) -> Workbook:
+    def _build_workbook(self, overtime_rows: list[tuple]) -> Workbook:
         wb = Workbook()
         ws = wb.active
         ws.title = SHEET_OVERTIME
@@ -222,16 +194,7 @@ class DepartmentChecker(BaseProcessor):
             ws.append([date, emp_id, name, hours])
         if not overtime_rows:
             ws.append([NOTHING])
-
-        ws = wb.create_sheet(SHEET_NOT_IN_HRIS)
-        ws.append(["Employee ID", "Nama Karyawan", "Found In"])
-        for row in missing_rows:
-            ws.append(list(row))
-        if not missing_rows:
-            ws.append([NOTHING])
-
-        for sheet in wb.worksheets:
-            self.formatter.format_worksheet(sheet)
+        self.formatter.format_worksheet(ws)
         return wb
 
     def _save(

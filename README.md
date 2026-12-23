@@ -9,7 +9,7 @@
 - **Attendance Processing**: Extract and compare employee attendance records by company code (PM, PTM, TMP).
 - **Overtime Tracking**: Extract overtime hours and compare against HRIS data.
 - **OPTDRV Overtime**: Extract and compare Operator & Driver overtime against HRIS data.
-- **Department Check**: Find overtime missing from the reports or from HRIS.
+- **Department Check**: Find HRIS overtime missing from the reports.
 - **Template Management**: Save, load, and manage reusable extraction templates.
 - **Multi-Sheet Support**: Automatically detect company codes from worksheet titles.
 - **Robust Date Parsing**: Supports multiple date formats (ISO, DD/MM, month names, datetime strings).
@@ -189,7 +189,7 @@ Releases are built on GitHub from a version tag. [BUILD_INSTRUCTIONS.md](BUILD_I
 
 ### 4. **Department Check Tab**
    - Upload the attendance report, the overtime and/or OPTDRV overtime report, and the HRIS overtime export
-   - Lists overtime missing from the reports or from HRIS
+   - Lists HRIS overtime missing from the reports
 
 ### 5. **Templates Tab**
    - View, create, edit, delete templates
