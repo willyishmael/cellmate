@@ -210,7 +210,8 @@ class AttendanceComparator(BaseProcessor):
         start_col, end_col = self.find_period_columns(
             ws, "HRIS export", header_dates, hris.date_header_row, date_start_str, date_end_str
         )
-        
+        self.log_hris_rows_read(ws, hris, (start_col, end_col))
+
         # Process each row of data
         for row in range(hris.data_start_row, ws.max_row + 1):
             employee_id = ws.cell(row=row, column=hris.employee_id_col).value

@@ -108,7 +108,9 @@ class OvertimeComparator(BaseProcessor):
 
         # Rows with an ID start a new employee -> (ID, name); stops if the first data row has no ID
         blocks = self.find_overtime_blocks(ws, settings, last_data_row)
-        self.log_rows_read(ws, settings.data_start_row, last_data_row, settings.row_counter_col, len(blocks))
+        self.log_rows_read(
+            ws, settings.data_start_row, last_data_row, settings.row_counter_col, len(blocks), unit="employee block"
+        )
         self.check_repeated_employees(ws, blocks, self.seen_blocks)
 
         for row in range(settings.data_start_row, last_data_row + 1):
@@ -202,7 +204,7 @@ class OvertimeComparator(BaseProcessor):
             ws, "HRIS export", header_dates, hris.date_header_row, date_start_str, date_end_str
         )
             
-        logger.info("Data rows: %s to %s, Columns: %s to %s", hris.data_start_row, ws.max_row, start_col, end_col)
+        self.log_hris_rows_read(ws, hris, (start_col, end_col))
         
         for row in range(hris.data_start_row, ws.max_row + 1):
             employee_id_raw = ws.cell(row=row, column=hris.employee_id_col).value

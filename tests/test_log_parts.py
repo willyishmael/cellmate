@@ -19,7 +19,6 @@ from model.overtime_optdrv.overtime_optdrv_extractor import OvertimeOptdrvExtrac
 # Lines that are plain text in the panel (no parts)
 PLAIN = (
     "is ticked, but",  # a ticked company with no sheet: not about one place in a sheet
-    "Data rows:",      # the HRIS export's rows, until it gets a rows-read line
 )
 
 
@@ -53,7 +52,7 @@ def test_overtime_extract(workdir, records):
         {"kind": "sheet", "report": "Overtime report", "sheet": "TMP", "company": "TMP"},
         {"kind": "sheet", "report": "Overtime report", "sheet": "PTM", "company": "PTM"},
     ]
-    assert by_kind(found, "rows")[0][1]["text"] == "9 to 23 · 15 rows · last row from column K · 6 employees"
+    assert by_kind(found, "rows")[0][1]["text"] == "9 to 23 · 15 rows · last row from column K · 6 employee blocks"
 
     rows = {(p["sheet"], p["rows"], p["text"][:20]): (m, p) for m, p in by_kind(found, "row")}
     message, p = rows[("PTM", "Row 27", "finish (I) is empty")]

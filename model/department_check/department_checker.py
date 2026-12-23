@@ -103,7 +103,15 @@ class DepartmentChecker(BaseProcessor):
                 except Exception:
                     continue
             self.warn_header_dates(ws, settings.date_header_row, first_date_col, start)
-            self.find_period_columns(ws, "manual report", header_dates, settings.date_header_row, start, end)
+            start_col, end_col = self.find_period_columns(
+                ws, "manual report", header_dates, settings.date_header_row, start, end
+            )
+            count, ignored = self.count_employees(
+                ws, settings.data_start_row, last_data_row, settings.employee_id_col, settings.ignore_list
+            )
+            self.log_rows_read(
+                ws, settings.data_start_row, last_data_row, settings.row_counter_col, count, ignored, (start_col, end_col)
+            )
 
             for row in range(settings.data_start_row, last_data_row + 1):
                 raw_id = ws.cell(row=row, column=settings.employee_id_col).value
@@ -155,6 +163,7 @@ class DepartmentChecker(BaseProcessor):
                 except Exception:
                     continue
             start_col, end_col = self.find_period_columns(ws, "HRIS export", header_dates, hris.date_header_row, start, end)
+            self.log_hris_rows_read(ws, hris, (start_col, end_col))
 
             for row in range(hris.data_start_row, ws.max_row + 1):
                 raw_id = ws.cell(row=row, column=hris.employee_id_col).value
