@@ -553,16 +553,20 @@ Approved by William on 2026-12-23. After PR 19.
 
 - Why: each shift has a break, and overtime during the break is valid. Today the shift check (PR 14) warns about it as overtime inside the shift.
 - The breaks: SIANG 12:00 to 13:00 and MALAM 00:00 to 01:00. PAGI is sometimes written for SIANG, so it's treated as SIANG and gets the same break.
-- Overtime inside the break isn't warned. Overtime that runs past the break is warned for the rest of its overlap only, and the warning shows the break:
+- Overtime inside the break isn't warned. Overtime that runs past the break is still warned:
   - SIANG 12:00 to 13:00: no warning.
-  - SIANG 11:00 to 14:00: `overtime 11:00 to 14:00 overlaps the SIANG shift (07:00 to 18:00, break 12:00 to 13:00) from 11:00 to 12:00 and 13:00 to 14:00`
-  - MALAM 00:00 to 01:00: no warning. MALAM 23:00 to 02:00: warned from 23:00 to 00:00 and 01:00 to 02:00.
+  - SIANG 11:00 to 14:00: `overtime 11:00 to 14:00 overlaps the SIANG shift`
+  - MALAM 00:00 to 01:00: no warning. MALAM 23:00 to 02:00: warned.
 - Starting or finishing exactly at the break's edge is fine, as at the shift's edge.
 - Not changed: the hours check (start to finish against column J), Status, Time In and Time Out, and the "Check overtime against shift hours" option, which still turns the whole shift check off.
 
 ### Tests
 - The examples above, for SIANG, PAGI and MALAM, and with the option off.
 - The sample has no shift warnings before or after, so its saved outputs and logs are unchanged.
+
+### A shorter shift warning
+Added at William's request on 2026-12-23.
+- The shift warning says only the overtime hours and the shift: `overtime 11:00 to 14:00 overlaps the SIANG shift`. It no longer lists the shift's hours, its break or the overlapping part.
 
 ## Dropped
 - #6 sort exported data.

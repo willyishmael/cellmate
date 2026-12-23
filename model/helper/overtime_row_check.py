@@ -257,12 +257,6 @@ def check_overtime_row(
             rest = BREAKS.get(key)
             if begin is not None and end is not None and begin != end:
                 rest_hours = (parse_clock(rest[0]), parse_clock(rest[1])) if rest else None
-                parts = shift_overlap(begin, end, parse_clock(shift_from), parse_clock(shift_to), rest_hours)
-                if parts:
-                    inside = " and ".join(f"{_clock_text(a)} to {_clock_text(b)}" for a, b in parts)
-                    hours = f"{shift_from} to {shift_to}" + (f", break {rest[0]} to {rest[1]}" if rest else "")
-                    add(
-                        f"overtime {_clock_text(begin)} to {_clock_text(end)} overlaps the {key} shift "
-                        f"({hours}) from {inside}"
-                    )
+                if shift_overlap(begin, end, parse_clock(shift_from), parse_clock(shift_to), rest_hours):
+                    add(f"overtime {_clock_text(begin)} to {_clock_text(end)} overlaps the {key} shift")
     return problems
