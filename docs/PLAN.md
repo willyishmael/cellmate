@@ -532,6 +532,11 @@ Added at William's request on 2026-12-23.
   - Log file: `Sheet "PTM": data rows 9 to 35 (27 rows), 11 employee blocks`
 - Not changed: how the last data row is found (from the template's Row Counter Column).
 
+### Report-wide warnings in the Log panel
+Added at William's request on 2026-12-23.
+- A warning about a whole report rather than one of its sheets (today: a ticked company with no sheet) shows in line with the sheet headings, not under the sheet above it. In the Department Check it showed under the attendance report's heading.
+- The log file is unchanged.
+
 ### Also
 - The two Release 2.15.0 boxes in PROGRESS are ticked in this PR's first commit.
 

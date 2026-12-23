@@ -164,9 +164,9 @@ class BaseProcessor:
                 continue
             if names:
                 logger.warning("Overtime report: %s is ticked, but none of the sheets read (%s) is a %s sheet. "
-                               "The company comes from the sheet name.", code, names, code)
+                               "The company comes from the sheet name.", code, names, code, extra=log_parts("report"))
             else:
-                logger.warning("Overtime report: %s is ticked, but no sheet was read.", code)
+                logger.warning("Overtime report: %s is ticked, but no sheet was read.", code, extra=log_parts("report"))
 
     def get_hris_source_sheets(self, hris_wb: Workbook) -> list[Worksheet]:
         """Return sheet objects based on settings.sheet_names."""

@@ -126,6 +126,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] The Department Check warns about a ticked company with no sheet
 - [x] Repeated rows in the Attendance and OPTDRV reports: in Extract, Compare and the Department Check
 - [x] A shorter rows-read line, without "last row from column"
+- [x] Report-wide warnings in line with the sheet headings in the Log panel
 - [ ] Checks: tests, real templates on master and the branch, and a run in the app
 
 ## PR 20: Shift breaks
