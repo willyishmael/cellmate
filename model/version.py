@@ -1,7 +1,7 @@
 import os
 
 # Centralized application version. Override by setting APP_VERSION at runtime/build time.
-__version__ = os.environ.get("APP_VERSION", "2.10.1")
+__version__ = os.environ.get("APP_VERSION", "2.15.0")
 
 
 def get_version() -> str:
