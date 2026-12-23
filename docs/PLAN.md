@@ -494,6 +494,15 @@ The same meaning in light and dark mode:
 ### Tests
 - The panel on the sample runs: the headings, indentation, columns and colours; a warning's text unchanged in the log file; a run that stops.
 
+## Release 2.15.0
+
+Approved by William on 2026-12-23. Releases PRs 14 to 18 (#31 to #35), as in [BUILD_INSTRUCTIONS.md](../BUILD_INSTRUCTIONS.md).
+
+- The version 2.15.0 in `model/version.py`, in a small PR of its own. The tag must match it, and the release workflow only starts from a three-part tag such as `2.15.0`.
+- Once that is merged: tag master `2.15.0` and push the tag. The workflow runs the tests, builds the Windows installer and the macOS disk image, and makes a draft release.
+- The draft's notes: a short "What's new" for HR staff above GitHub's list of PRs. The Settings tab's update check links to the release page, so users may read it.
+- William tries the installer and the update from 2.10.1, then publishes the draft.
+
 ## Dropped
 - #6 sort exported data.
 - Open folder button.

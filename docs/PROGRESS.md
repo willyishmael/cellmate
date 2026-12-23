@@ -116,3 +116,8 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Colours in light and dark mode
 - [x] From the PR 14 run: "employee blocks", the HRIS rows read, the Department Check's attendance rows read
 - [x] Checks: tests, and a run in the app on the sample report
+
+## Release 2.15.0
+- [x] Version 2.15.0
+- [ ] Tag 2.15.0, and the notes in the draft release (ticked in a later PR)
+- [ ] William tries the installer and the update from 2.10.1, then publishes (ticked in a later PR)
