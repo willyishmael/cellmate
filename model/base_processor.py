@@ -8,6 +8,7 @@ from model.data_class.settings import (
     OVERTIME_OPTIONS, AttendanceSettings, HrisSettings, OvertimeOptDrvSettings, OvertimeSettings,
 )
 from model.helper.date_utils import format_date, try_parse_date
+from model.helper.log_parts import parts as log_parts
 from model.helper.overtime_row_check import SHIFTS, check_overtime_row, payroll_period, shift_key
 
 logger = logging.getLogger(__name__)
@@ -300,20 +301,17 @@ class BaseProcessor:
                     same_name = other
 
             if twice:
-                logger.warning(
-                    f"{self._block_pair(ws.title, twice, row)}: {emp_id} {name} has two blocks. "
-                    "Their hours on the same day are added together."
-                )
+                text = "has two blocks. Their hours on the same day are added together."
+                logger.warning(f"{self._block_pair(ws.title, twice, row)}: {emp_id} {name} {text}",
+                               extra=self._pair_parts(ws.title, twice, row, emp_id, name, text))
             if same_id:
-                logger.warning(
-                    f"{self._block_pair(ws.title, same_id, row)}: {emp_id} is {show(same_id[3])} in one "
-                    f"and {show(name)} in the other."
-                )
+                text = f"is {show(same_id[3])} in one and {show(name)} in the other."
+                logger.warning(f"{self._block_pair(ws.title, same_id, row)}: {emp_id} {text}",
+                               extra=self._pair_parts(ws.title, same_id, row, emp_id, "", text))
             if same_name:
-                logger.warning(
-                    f"{self._block_pair(ws.title, same_name, row)}: {name} has ID {same_name[2]} in one "
-                    f"and {emp_id} in the other."
-                )
+                text = f"has ID {same_name[2]} in one and {emp_id} in the other."
+                logger.warning(f"{self._block_pair(ws.title, same_name, row)}: {name} {text}",
+                               extra=self._pair_parts(ws.title, same_name, row, "", name, text))
             seen.append((ws.title, row, emp_id, name))
 
     @staticmethod
@@ -322,6 +320,16 @@ class BaseProcessor:
         if earlier[0] == sheet:
             return f'Overtime report (sheet "{sheet}"), rows {earlier[1]} and {row}'
         return f'Overtime report, sheet "{earlier[0]}" row {earlier[1]} and sheet "{sheet}" row {row}'
+
+    @staticmethod
+    def _pair_parts(sheet: str, earlier: tuple[str, int, str, str], row: int, emp_id: str, name: str, text: str) -> dict:
+        """The Log panel's parts for a repeated-employee warning, listed under this sheet."""
+        if earlier[0] == sheet:
+            rows = f"Rows {earlier[1]}, {row}"
+        else:
+            rows = f"Row {row}"
+            text = f'{text} (The other block is in sheet "{earlier[0]}", row {earlier[1]}.)'
+        return log_parts("row", sheet=sheet, rows=rows, id=emp_id, name=name, date="", text=text)
 
     @staticmethod
     def add_note(notes: list[str], note: str) -> None:
@@ -345,8 +353,8 @@ class BaseProcessor:
         start-and-finish and the shift-hours checks.
         """
         period = payroll_period(date_start_str, date_end_str)
-        for message in check_overtime_row(ws, row, settings, employee, date_start_str, period):
-            logger.warning(message)
+        for message, fields in check_overtime_row(ws, row, settings, employee, date_start_str, period):
+            logger.warning(message, extra=log_parts("row", **fields))
 
     def warn_header_dates(self, ws: Worksheet, header_row: int, first_col: int, date_start_str: str) -> None:
         """Log a warning for each cell in a report's date row that isn't a date or doesn't follow on.
@@ -367,14 +375,20 @@ class BaseProcessor:
         def where(col):
             return f'Manual report (sheet "{ws.title}"), date row {header_row}, cell {get_column_letter(col)}{header_row}'
 
+        def cell_parts(col, text):
+            return log_parts("row", sheet=ws.title, rows=f"Cell {get_column_letter(col)}{header_row}",
+                             id="", name="", date="", text=f"date row: {text}")
+
         # Each column is the next day. A cell that isn't a date still takes its day's place.
         expected = None
         for i, (col, value, d) in enumerate(span):
             if d is None:
                 shown = "(empty)" if value is None or str(value).strip() == "" else f'"{value}"'
-                logger.warning("%s: %s is not a date", where(col), shown)
+                text = f"{shown} is not a date"
+                logger.warning("%s: %s", where(col), text, extra=cell_parts(col, text))
             elif expected is not None and d != expected:
-                logger.warning("%s: %s is not the next day (expected %s)", where(col), d.isoformat(), expected.isoformat())
+                text = f"{d.isoformat()} is not the next day (expected {expected.isoformat()})"
+                logger.warning("%s: %s", where(col), text, extra=cell_parts(col, text))
                 # One wrong cell when the next cell carries on as expected: keep counting from
                 # the expected date, so only this cell is reported. Otherwise count on from here.
                 nxt = span[i + 1][2] if i + 1 < len(span) else None
@@ -400,24 +414,33 @@ class BaseProcessor:
         return employees, ignored
 
     def log_rows_read(
-        self, ws: Worksheet, first_row: int, last_row: int, counter_col: int, employees: int,
-        ignored: int = 0, columns: tuple[int, int] | None = None,
+        self, ws: Worksheet, first_row: int, last_row: int, counter_col: int | None, employees: int,
+        ignored: int = 0, columns: tuple[int, int] | None = None, unit: str = "employee",
     ) -> None:
         """Log the rows read from a report sheet, so the template's rows can be checked against it.
 
         e.g. 'Sheet "MSC": data rows 5 to 30 (26 rows, last row from column A), 24 employees, columns 7 to 36'
+
+        counter_col: the column the last row was found from, or None (the HRIS export reads to its last row).
+        unit: what employees counts, e.g. "employee block" in the overtime report, where a repeated employee
+        counts twice.
         """
         rows = last_row - first_row + 1
-        parts = [
-            f'Sheet "{ws.title}": data rows {first_row} to {last_row} '
-            f"({rows} row{'' if rows == 1 else 's'}, last row from column {get_column_letter(counter_col)})",
-            f"{employees} employee{'' if employees == 1 else 's'}",
-        ]
+        how = [f"{rows} row{'' if rows == 1 else 's'}"]
+        if counter_col is not None:
+            how.append(f"last row from column {get_column_letter(counter_col)}")
+        people = f"{employees} {unit}{'' if employees == 1 else 's'}"
         if ignored:
-            parts.append(f"{ignored} ignored")
-        if columns:
-            parts.append(f"columns {columns[0]} to {columns[1]}")
-        logger.info(", ".join(parts))
+            people = f"{people}, {ignored} ignored"
+        cols = [f"columns {columns[0]} to {columns[1]}"] if columns else []
+        message = ", ".join([f'Sheet "{ws.title}": data rows {first_row} to {last_row} ({", ".join(how)})', people, *cols])
+        panel = " · ".join([f"{first_row} to {last_row}", *how, people, *cols])  # "5 to 22 · 18 rows · ..."
+        logger.info(message, extra=log_parts("rows", text=panel))
+
+    def log_hris_rows_read(self, ws: Worksheet, hris: HrisSettings, columns: tuple[int, int]) -> None:
+        """Log the rows read from an HRIS export sheet, as for a report: from the first data row to the sheet's end."""
+        employees, _ = self.count_employees(ws, hris.data_start_row, ws.max_row, hris.employee_id_col)
+        self.log_rows_read(ws, hris.data_start_row, ws.max_row, None, employees, columns=columns)
 
     def check_employee_name(self, ws: Worksheet, row: int, name_col: int, name) -> None:
         """Raise ValueError when a report row has an employee ID but no name."""

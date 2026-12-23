@@ -204,7 +204,7 @@ def test_save_does_not_store_the_template_name(attendance_page, monkeypatch):
 
 def test_output_file_names_use_the_selected_template(attendance_page, workdir, monkeypatch):
     page = attendance_page
-    monkeypatch.setattr(page, "_run", lambda message, action, job, *args: job(*args))  # run now, no thread
+    monkeypatch.setattr(page, "_run", lambda message, action, job, *args, **kw: job(*args))  # run now, no thread
     page.manual_slot.set_file(str(workdir / "attendance_msc.xlsx"))
     page.period_date_widget.start_date_picker.setDate(QDate.fromString(START, "yyyy-MM-dd"))
     page.period_date_widget.end_date_picker.setDate(QDate.fromString(END, "yyyy-MM-dd"))

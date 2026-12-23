@@ -70,6 +70,14 @@ def click_and_wait(qapp, button, messages):
     return messages.pop()
 
 
+def last_run(page):
+    """The log panel's last run: its heading, the line under it and its last line."""
+    entries = page.log_panel.document.entries
+    start = max(i for i, e in enumerate(entries) if e["type"] == "run")
+    details = entries[start + 1]["text"] if entries[start + 1]["type"] == "details" else ""
+    return entries[start]["title"], details, entries[-1]["text"].split(" · ")[0]
+
+
 def make_page(track):
     if track == "attendance":
         from ui.page.attendance_page import AttendancePage as Page
@@ -93,11 +101,15 @@ def test_extract_and_compare_buttons(track, qapp, messages, workdir, check_expec
     assert click_and_wait(qapp, page.btn_extract, messages) == (
         "information", "Data extraction completed successfully.")
     check_expected(extract[1], read_outputs(workdir, extract[0]))
+    period = f"{START} to {END}"
+    assert last_run(page) == (f"{page.page_title} · Extract", f"{manual} · {period} · template {name}", "Done")
 
     page.hris_slot.set_file(str(workdir / hris))
     assert click_and_wait(qapp, page.btn_compare, messages) == (
         "information", "Data comparison completed successfully.")
     check_expected(compare[1], read_outputs(workdir, compare[0]))
+    assert last_run(page) == (f"{page.page_title} · Compare",
+                              f"{manual} · {hris} · {period} · template {name}", "Done")
 
 
 def test_check_department_button(qapp, messages, workdir, check_expected):
@@ -114,6 +126,9 @@ def test_check_department_button(qapp, messages, workdir, check_expected):
 
     assert click_and_wait(qapp, page.btn_check, messages) == (
         "information", "Department check completed successfully.")
+    assert last_run(page) == (
+        "Department Check",
+        f"attendance_msc.xlsx · overtime_msc.xlsx · hris_overtime.xlsx · {START} to {END}", "Done")
     [path] = workdir.glob("* Department Check .xlsx")
     wb = load_workbook(path)
     check_expected("department_check_msc", {

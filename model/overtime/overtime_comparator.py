@@ -8,6 +8,7 @@ from model.helper.hris_templates import DEFAULT_HRIS_SETTINGS, HRIS_OVERTIME
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
 from model.helper.date_utils import format_date, try_parse_date
+from model.helper.log_parts import parts as log_parts
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +48,7 @@ class OvertimeComparator(BaseProcessor):
         source_ws = self.get_source_sheets(source_wb, overtime_settings.sheet_names)
         hris_ws = self.get_hris_source_sheets(hris_wb)
         
-        logger.info("Date Start: %s, Date End: %s", date_start_str, date_end_str)
+        logger.info("Date Start: %s, Date End: %s", date_start_str, date_end_str, extra=log_parts("start"))
         
         targets = {
             code: self.formatter.prepare_workbook(code, WorkbookType.COMPARE)
@@ -84,7 +85,8 @@ class OvertimeComparator(BaseProcessor):
         # Determine company code by ws title
         ws_title = ws.title
         sheet_company_code = self._company_code_from_sheet_title(ws_title)
-        logger.info("Processing sheet: %s for company code: %s", ws.title, sheet_company_code)
+        logger.info("Processing sheet: %s for company code: %s", ws.title, sheet_company_code,
+                    extra=log_parts("sheet", report="Overtime report", sheet=ws.title, company=sheet_company_code or ""))
             
         if not sheet_company_code:
             return
@@ -106,7 +108,9 @@ class OvertimeComparator(BaseProcessor):
 
         # Rows with an ID start a new employee -> (ID, name); stops if the first data row has no ID
         blocks = self.find_overtime_blocks(ws, settings, last_data_row)
-        self.log_rows_read(ws, settings.data_start_row, last_data_row, settings.row_counter_col, len(blocks))
+        self.log_rows_read(
+            ws, settings.data_start_row, last_data_row, settings.row_counter_col, len(blocks), unit="employee block"
+        )
         self.check_repeated_employees(ws, blocks, self.seen_blocks)
 
         for row in range(settings.data_start_row, last_data_row + 1):
@@ -183,7 +187,7 @@ class OvertimeComparator(BaseProcessor):
         date_start_str: str, 
         date_end_str: str
     ) -> None:
-        logger.info("Processing HRIS sheet: %s", ws.title)
+        logger.info("Processing HRIS sheet: %s", ws.title, extra=log_parts("sheet", report="HRIS export", sheet=ws.title, company=""))
         
         # Extract dates from header row
         header_dates = []
@@ -200,7 +204,7 @@ class OvertimeComparator(BaseProcessor):
             ws, "HRIS export", header_dates, hris.date_header_row, date_start_str, date_end_str
         )
             
-        logger.info("Data rows: %s to %s, Columns: %s to %s", hris.data_start_row, ws.max_row, start_col, end_col)
+        self.log_hris_rows_read(ws, hris, (start_col, end_col))
         
         for row in range(hris.data_start_row, ws.max_row + 1):
             employee_id_raw = ws.cell(row=row, column=hris.employee_id_col).value

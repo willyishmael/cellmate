@@ -8,6 +8,7 @@ from model.helper.hris_templates import DEFAULT_HRIS_SETTINGS, HRIS_OVERTIME
 from model.helper.date_utils import format_date
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
+from model.helper.log_parts import parts as log_parts
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +39,7 @@ class OvertimeOptdrvComparator(BaseProcessor):
         output_dir = self.get_output_dir(overtime_file, output_dir)
         source_ws = self.get_source_sheets(source_wb, overtime_settings.sheet_names)
         hris_ws = self.get_hris_source_sheets(hris_wb)
-        logger.info("Date Start: %s, Date End: %s", date_start_str, date_end_str)
+        logger.info("Date Start: %s, Date End: %s", date_start_str, date_end_str, extra=log_parts("start"))
         
         targets = {
             code: self.formatter.prepare_workbook(code, WorkbookType.COMPARE)
@@ -71,7 +72,7 @@ class OvertimeOptdrvComparator(BaseProcessor):
         date_start_str: str, 
         date_end_str: str
     ) -> None:
-        logger.info("Processing source sheet: %s", ws.title)
+        logger.info("Processing source sheet: %s", ws.title, extra=log_parts("sheet", report="OPTDRV Overtime report", sheet=ws.title, company=""))
         
         # Find last non-empty cell in row_counter_col, from bottom up
         last_data_row = settings.data_start_row
@@ -170,7 +171,7 @@ class OvertimeOptdrvComparator(BaseProcessor):
         date_start_str: str, 
         date_end_str: str
     ) -> None:
-        logger.info("Processing HRIS sheet: %s", ws.title)
+        logger.info("Processing HRIS sheet: %s", ws.title, extra=log_parts("sheet", report="HRIS export", sheet=ws.title, company=""))
         
         # Extract dates from header row
         header_dates = []
@@ -187,7 +188,7 @@ class OvertimeOptdrvComparator(BaseProcessor):
             ws, "HRIS export", header_dates, hris.date_header_row, date_start_str, date_end_str
         )
             
-        logger.info("Data rows: %s to %s, Columns: %s to %s", hris.data_start_row, ws.max_row, start_col, end_col)
+        self.log_hris_rows_read(ws, hris, (start_col, end_col))
         
         for row in range(hris.data_start_row, ws.max_row + 1):
             employee_id_raw = ws.cell(row=row, column=hris.employee_id_col).value

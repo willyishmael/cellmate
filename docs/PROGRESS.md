@@ -111,8 +111,8 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] Checks: tests, and the changed saved output reviewed
 
 ## PR 18: Log look
-- [ ] Log lines carry their parts (sheet, row, employee, date, message); the log file unchanged
-- [ ] The Log panel: run and sheet headings, indented lines, warning columns, saved files and the last line
-- [ ] Colours in light and dark mode
-- [ ] From the PR 14 run: "employee blocks", the HRIS rows read, the Department Check's attendance rows read
-- [ ] Checks: tests, and a run in the app on the sample report
+- [x] Log lines carry their parts (sheet, row, employee, date, message); the log file unchanged
+- [x] The Log panel: run and sheet headings, indented lines, warning columns, saved files and the last line
+- [x] Colours in light and dark mode
+- [x] From the PR 14 run: "employee blocks", the HRIS rows read, the Department Check's attendance rows read
+- [x] Checks: tests, and a run in the app on the sample report

@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Optional
 
 from PySide6.QtCore import Qt
@@ -212,10 +213,13 @@ class DepartmentCheckPage(QWidget):
         ok, output_dir = choose_output_dir(self, self.attendance_slot.file_path)
         if not ok:
             return
+        start, end, files = args[3], args[4], [f for f in args[5:9] if f]
+        period = start if start == end else f"{start} to {end}"
+        details = " · ".join([Path(f).name for f in files] + [period])
         args = (*args, output_dir)
         self.loading_dialog = LoadingDialog("Checking the department...", self)
         self.worker = Worker(self.check_vm.check_department, *args)
-        self.log_panel.start_run(self.worker, "Department check")
+        self.log_panel.start_run(self.worker, "Department Check", details)
         self.worker.finished.connect(self._on_finished)
         self.worker.error.connect(self._on_error)
         self.worker.start()
