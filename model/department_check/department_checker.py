@@ -132,8 +132,11 @@ class DepartmentChecker(BaseProcessor):
         reader = OvertimeComparator(self.formatter)
         parsed = reader.apply_overtime_settings(settings)
         wb = reader.load_source_wb(path)
-        targets = {code: None for code in ALL_CODES}
-        for ws in reader.get_source_sheets(wb, parsed.sheet_names):
+        targets = {code: None for code in ALL_CODES}  # every company's sheet is read, ticked or not
+        sheets = reader.get_source_sheets(wb, parsed.sheet_names)
+        # A ticked company with no sheet: its HRIS overtime would show as not in the reports
+        reader.warn_ticked_companies_without_sheet(sheets, [code for code, ticked in parsed.company_codes.items() if ticked])
+        for ws in sheets:
             reader._process_overtime_sheet(ws, parsed, targets, start, end)
         for record in reader.overtime_index.values():
             entries.add((record["date"], self._text(record["employee_id"])))

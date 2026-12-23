@@ -119,5 +119,15 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 
 ## Release 2.15.0
 - [x] Version 2.15.0
-- [ ] Tag 2.15.0, and the notes in the draft release (ticked in a later PR)
-- [ ] William tries the installer and the update from 2.10.1, then publishes (ticked in a later PR)
+- [x] Tag 2.15.0, and the notes in the draft release (ticked in a later PR)
+- [x] William tries the installer and the update from 2.10.1, then publishes (ticked in a later PR)
+
+## PR 19: Department Check company warning, repeated rows and a shorter rows-read line
+- [x] The Department Check warns about a ticked company with no sheet
+- [ ] Repeated rows in the Attendance and OPTDRV reports: in Extract, Compare and the Department Check
+- [ ] A shorter rows-read line, without "last row from column"
+- [ ] Checks: tests, real templates on master and the branch, and a run in the app
+
+## PR 20: Shift breaks
+- [ ] Shift breaks: SIANG (and PAGI) 12:00 to 13:00, MALAM 00:00 to 01:00
+- [ ] Checks: tests, and a run in the app on the sample report

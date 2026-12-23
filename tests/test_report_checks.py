@@ -21,6 +21,7 @@ from conftest import (
 )
 from model.attendance.attendance_comparator import AttendanceComparator
 from model.attendance.attendance_extractor import AttendanceExtractor
+from model.department_check.department_checker import DepartmentChecker
 from model.overtime.overtime_comparator import OvertimeComparator
 from model.overtime.overtime_extractor import OvertimeExtractor
 from model.overtime_optdrv.overtime_optdrv_comparator import OvertimeOptdrvComparator
@@ -245,12 +246,13 @@ def test_overtime_extract_skips_a_sheet_without_a_company_code(workdir):
 
 
 # --- Overtime: a ticked company with no sheet ---------------------------------------
+# Also in the Department Check: its HRIS overtime would show as not in the reports
 
 def no_sheet_warnings(caplog):
     return [m for m in caplog.messages if "is ticked, but" in m]
 
 
-@pytest.mark.parametrize("job", ["extract", "compare"])
+@pytest.mark.parametrize("job", ["extract", "compare", "department"])
 def test_a_ticked_company_with_no_sheet_is_warned(workdir, caplog, job):
     with caplog.at_level(logging.WARNING):
         run_overtime_job(workdir, job, MSC_OVERTIME)
@@ -259,7 +261,7 @@ def test_a_ticked_company_with_no_sheet_is_warned(workdir, caplog, job):
         "The company comes from the sheet name."]
 
 
-@pytest.mark.parametrize("job", ["extract", "compare"])
+@pytest.mark.parametrize("job", ["extract", "compare", "department"])
 def test_companies_with_a_sheet_arent_warned(workdir, caplog, job):
     settings = {**MSC_OVERTIME, "company_codes": {"PM": False, "PTM": True, "TMP": True}}
     with caplog.at_level(logging.WARNING):
@@ -285,6 +287,9 @@ def test_no_sheet_read_is_warned(workdir, caplog):
 def run_overtime_job(workdir, job, settings):
     if job == "extract":
         OvertimeExtractor().extract(settings, START, END, str(workdir / "overtime_msc.xlsx"))
-    else:
+    elif job == "compare":
         OvertimeComparator().compare(settings, START, END, str(workdir / "overtime_msc.xlsx"),
                                      str(workdir / "hris_overtime.xlsx"))
+    else:
+        DepartmentChecker().check(MSC_ATTENDANCE, settings, None, START, END, str(workdir / "attendance_msc.xlsx"),
+                                  str(workdir / "overtime_msc.xlsx"), None, str(workdir / "hris_overtime.xlsx"))
