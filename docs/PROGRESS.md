@@ -115,4 +115,4 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] The Log panel: run and sheet headings, indented lines, warning columns, saved files and the last line
 - [x] Colours in light and dark mode
 - [x] From the PR 14 run: "employee blocks", the HRIS rows read, the Department Check's attendance rows read
-- [ ] Checks: tests, and a run in the app on the sample report
+- [x] Checks: tests, and a run in the app on the sample report
