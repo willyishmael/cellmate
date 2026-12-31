@@ -159,8 +159,9 @@ def check_overtime_row(
 
     employee is "ID NAME" ("" when the block has no ID).
 
-    A row is filled in once its shift, start, finish, hours or total is (a total of 0 on its
-    own doesn't count: reports often end with an empty row whose total formula gives 0).
+    A row is blank when its date, shift and start are empty and its hours and total are empty
+    or zero: reports come prefilled with "0(X2)" and formulas. The finish doesn't count, as
+    some blank rows have a typed one.
     """
     cell = lambda col: ws.cell(row=row, column=col).value
     raw_date = cell(settings.date_col)
@@ -169,7 +170,11 @@ def check_overtime_row(
     finish = cell(settings.ovt_end_col)
     hours_text = cell(settings.ovt_hour_col)
     total = cell(settings.ovt_col)
-    if all(_empty(v) for v in (shift, start, finish, hours_text)) and (_empty(total) or _number(total) == 0):
+    parsed = None if _empty(hours_text) else parse_hours(hours_text)  # (hours, multiplier)
+    zero_hours = parsed is not None and parsed[0] == 0
+    no_hours = _empty(hours_text) or zero_hours
+    no_total = _empty(total) or _number(total) == 0
+    if all(_empty(v) for v in (raw_date, shift, start)) and no_hours and no_total:
         return []
 
     where = f'Overtime report (sheet "{ws.title}"), row {row}, {employee or "no ID"}'
@@ -202,19 +207,24 @@ def check_overtime_row(
         where = f"{where}, {row_date.isoformat()}"
         shown_date = row_date.isoformat()
 
-    # 2. Every column filled in; say when Extract and Compare leave the row out
+    # 2. Every column filled in, and hours above 0 (0 is the prefilled "0(X2)", so they were
+    #    forgotten); say when Extract and Compare leave the row out
     missing = [name for name, attr in ROW_FIELDS if _empty(cell(getattr(settings, attr)))]
+    faults = []
     if missing:
         named = [f"{name} ({letter(getattr(settings, attr))})" for name, attr in ROW_FIELDS if name in missing]
-        skipped = ", so the row was skipped" if NEEDED_TO_READ & set(missing) else ""
-        add(f"{_and_list(named)} {'is' if len(named) == 1 else 'are'} empty{skipped}")
+        faults.append(f"{_and_list(named)} {'is' if len(named) == 1 else 'are'} empty")
+    if zero_hours:
+        faults.append(f"hours ({letter(settings.ovt_hour_col)}) is 0")
+    if faults:
+        # "0(X2)" with a total typed over the formula is still read
+        left_out = NEEDED_TO_READ & set(missing) or (zero_hours and (no_total or hours_text == 0))
+        skipped = ", so the row was skipped" if left_out else ""
+        add(" and ".join(faults) + skipped)
 
     # Column J: hours and multiplier
-    parsed = None
-    if not _empty(hours_text):
-        parsed = parse_hours(hours_text)
-        if parsed is None:
-            add(f'"{_show(hours_text)}" in column {letter(settings.ovt_hour_col)} can\'t be read as hours')
+    if not _empty(hours_text) and parsed is None:
+        add(f'"{_show(hours_text)}" in column {letter(settings.ovt_hour_col)} can\'t be read as hours')
 
     # 3. Hours = finish - start (past midnight when the finish is earlier), if the template checks it
     if parsed and not _empty(start) and not _empty(finish):
