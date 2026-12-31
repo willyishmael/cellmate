@@ -18,6 +18,7 @@ Kinds and their fields:
 - "result": what a run found. label, value.
 - "report": a warning about a whole report, not one of its sheets (e.g. a ticked company with
   no sheet). No fields: the panel shows the message, in line with the sheet headings.
+- "cancelled": the run was cancelled: its last line in the panel. No fields.
 - "stop": the run stopped (the error comes with the record). Other errors, such as a save
   that worked on a second try, show as warnings.
 """

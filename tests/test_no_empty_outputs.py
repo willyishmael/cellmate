@@ -83,7 +83,7 @@ def page(qapp, templates_file, monkeypatch):
     shown = []
     monkeypatch.setattr(base_page.QMessageBox, "information", staticmethod(lambda *a: shown.append(a[1:])))
     page = OvertimePage(TemplateViewModel())
-    page.loading_dialog = type("Dialog", (), {"close": lambda self: None})()
+    page.loading_dialog = type("Dialog", (), {"finish": lambda self: None})()
     page.shown = shown
     return page
 

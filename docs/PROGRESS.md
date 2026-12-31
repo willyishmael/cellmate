@@ -151,5 +151,5 @@ Done before PR 22 and 23: a wrong sheet name makes the Department Check look fin
 
 ## PR 23: Cancel a run
 - [x] The run stops at the next row, sheet or file, and saves nothing
-- [ ] The Cancel button, Esc and closing the window; the "Cancelled" line in the log
+- [x] The Cancel button, Esc and closing the window; the "Cancelled" line in the log
 - [ ] Checks: tests, and a cancelled run in the app

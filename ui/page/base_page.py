@@ -386,17 +386,18 @@ class BasePage(QWidget):
 
     def _run(self, message: str, action: str, job: Callable, *args, details: str = "") -> None:
         """Run a job on a background thread with a loading dialog, then report the result."""
-        self.loading_dialog = LoadingDialog(message, self)
         self.worker = Worker(job, *args)
+        self.loading_dialog = LoadingDialog(message, self.worker, self)
         job_name = {"extraction": "Extract", "comparison": "Compare"}.get(action, action.capitalize())
         self.log_panel.start_run(self.worker, f"{self.page_title} · {job_name}", details)
         self.worker.finished.connect(lambda result: self._on_finished(action, result))
         self.worker.error.connect(lambda error: self._on_error(action, error))
+        self.worker.cancelled.connect(self.loading_dialog.finish)
         self.worker.start()
         self.loading_dialog.show()
 
     def _on_finished(self, action: str, result) -> None:
-        self.loading_dialog.close()
+        self.loading_dialog.finish()
         if result.success and not result.data:
             QMessageBox.information(
                 self, "Nothing Saved",
@@ -409,5 +410,5 @@ class BasePage(QWidget):
             QMessageBox.warning(self, "Warning", f"Data {action} failed:\n\n{result.message}")
 
     def _on_error(self, action: str, error_msg: str) -> None:
-        self.loading_dialog.close()
+        self.loading_dialog.finish()
         QMessageBox.critical(self, "Error", f"An error occurred during {action}: {error_msg}")

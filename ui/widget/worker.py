@@ -38,6 +38,7 @@ class Worker(QThread):
             result = self.func(*self.args)
             self.finished.emit(result)
         except RunCancelled:
+            logger.info("Cancelled. No file was saved.", extra=log_parts("cancelled"))
             self.cancelled.emit()
         except Exception as e:
             logger.exception("Background job failed", extra=log_parts("stop"))
