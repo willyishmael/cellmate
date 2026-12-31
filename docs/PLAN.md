@@ -572,6 +572,97 @@ Added at William's request on 2026-12-23.
 Added at William's request on 2026-12-23.
 - The version 2.17.0 in `model/version.py`, in this PR, ready to tag once it is merged.
 
+## PR 21: Empty overtime rows
+
+Approved by William on 2026-12-30.
+
+- Why: reports come prefilled with `0(X2)` in hours (J), and formulas in finish (I) and total (K). Cellmate takes these unused rows as started and warns about each one. William's December MSC report gives 72 false warnings.
+- Where: the overtime row check, used by Overtime Extract and Compare and the Department Check.
+
+### The rule
+- **Empty row, no warning:** date (F), shift (G) and start (H) are empty, and hours (J) and total (K) are each empty or zero by value (`0`, `0(X2)`, `0(X1)`). Finish (I) doesn't count: some unused rows have a typed time.
+- **Date, shift and start empty, but hours or total not zero** (e.g. `5(X2)`): warned, as today.
+- **Date, shift or start filled:** every other empty column is warned, including finish (I) and total (K). New: a row with only a date is warned too.
+- **Zero hours on a started row:** new warning, `hours (J) is 0, so the row was skipped`. Nobody has 0 hours of overtime, so the hours were forgotten. Today Extract leaves such a row out without a word when the finish equals the start.
+- What's missing and the zero hours share one line, e.g. `shift (G) and start (H) are empty and hours (J) is 0, so the row was skipped`.
+
+### Not changed
+- The other checks, which rows are extracted or compared, and the output files.
+
+### Tests
+- On copies of the sample report (dummy data): each case above, and unused rows with a typed finish time.
+- The saved outputs in `tests/expected/` unchanged.
+- William's December report: no empty-row warnings, and the same output.
+
+## PR 22: Block totals against the HRIS totals
+
+Approved by William on 2026-12-31. The rule for an export that covers part of the period was added after that, and waits for his approval.
+
+- Why: Compare checks the selected days one by one. A difference on any other day, or a row Compare skips (e.g. dated outside the payroll period), goes unnoticed. Comparing each employee's total catches both.
+- Where: Overtime Compare. Warnings only; the comparison files don't change.
+
+### The check
+- HRIS total: the export's last column (`TOTAL JAM LEMBUR`). No new template setting.
+- Report total, matched to the days the export covers, as it doesn't always hold the full payroll period:
+  - **Full payroll period:** the block's total in column L (`=SUM(K9:K10)`), on the row with the ID.
+  - **Part of it:** column K added up for the rows dated on the export's days. The warning says so: `column K adds up to 10 from 2026-11-26 to 2026-12-10, but the HRIS total is 12`
+  - The export's extra date column, with nothing in it, isn't counted as a day.
+- An employee with more than one block gets them added together.
+- The selected dates don't matter, only the payroll period they are in.
+- A difference is one warning per employee: `Overtime report (sheet "PTM"), row 15, OBI-9060423 KARYAWAN 06: total in column L is 16, but the HRIS total is 18`
+- An employee who isn't in the export: warned only when the report total isn't 0, as the export has only employees with uploaded overtime.
+- An empty or unreadable total in column L is warned, and that employee isn't compared.
+- The check is skipped, with one line in the log, when the export's last column is a date (no total), or when it has overtime outside the payroll period.
+
+### Not changed
+- The day-by-day compare and Extract.
+- Employees in HRIS but not in the report: the Department Check lists those.
+- OPTDRV Overtime: its report has no employee blocks.
+
+### Tests
+- The sample's planted differences, two blocks for one employee, an employee missing from HRIS, an empty total, an export without a total column, and one that covers part of the period.
+- The saved outputs in `tests/expected/` unchanged.
+
+## PR 23: Cancel a run
+
+Approved by William on 2026-12-31.
+
+- Why: a run started with the wrong file or dates can't be stopped. Pressing Esc or closing the "Processing" window only hides it; the run goes on and still saves its files.
+- Where: Extract and Compare on the three work tabs, and the Department Check.
+
+### How it works
+- The "Processing" window gets a Cancel button. Esc and closing the window do the same.
+- It shows "Cancelling..." until the run has stopped, so a second run can't start on top of it.
+- The run stops at the next row, sheet or file. A workbook being opened finishes opening first.
+- Nothing is saved. Once saving starts, Cancel is turned off, so there is never only part of the files.
+- The Log panel and the log file end the run with `Cancelled. No file was saved.` No error message is shown.
+
+### Not changed
+- Runs that aren't cancelled, and the update download in App Info.
+
+### Tests
+- Cancel while reading, for each kind of run: no files saved, and the next run works as usual.
+- Cancel, Esc and closing the window all cancel. Cancel is off while saving.
+
+## PR 24: Sheet names not in the workbook
+
+Approved by William on 2026-12-31.
+
+- Why: a name in the template's Sheet Names that isn't in the workbook is skipped without a word. When none match, Extract says no company has data, and the Department Check reports "Nothing to report", as if all is well.
+- Where: every manual report: Attendance, Overtime and OPTDRV Overtime, in Extract, Compare and the Department Check.
+
+### The rule
+- **Some names not found:** one warning per report, and the run goes on with the others: `Overtime report: sheet "PM" from Sheet Names isn't in the workbook. Its sheets: "PTM", "TMP".`
+- **None found:** the run stops, nothing is saved, and the message names both lists.
+- The workbook's sheets are shown in quotes, so a stray space or a renamed sheet is easy to spot.
+
+### Not changed
+- How names are matched (exactly), the HRIS export (every sheet is read), and the warning about a ticked company with no sheet.
+
+### Tests
+- One name missing, and all missing, in each kind of run. No warning when every name is found.
+- The saved outputs in `tests/expected/` unchanged.
+
 ## Dropped
 - #6 sort exported data.
 - Open folder button.

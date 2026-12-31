@@ -134,3 +134,22 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 - [x] A shorter shift warning: the overtime hours and the shift
 - [x] Checks: tests, and a run in the app on the sample report
 - [x] Version 2.17.0
+
+## PR 21: Empty overtime rows
+- [x] The empty-row rule, and the warning for zero hours on a started row
+- [x] Tests on copies of the sample report
+- [x] Checks: all tests, and William's December report
+
+## PR 24: Sheet names not in the workbook
+Done before PR 22 and 23: a wrong sheet name makes the Department Check look fine.
+- [ ] A warning for each report with names not found; the run stops when none are found
+- [ ] Checks: tests, and the saved outputs unchanged
+
+## PR 22: Block totals against the HRIS totals
+- [ ] The totals check in Overtime Compare, for a full and a partial export
+- [ ] Checks: tests, and the saved outputs unchanged
+
+## PR 23: Cancel a run
+- [ ] The run stops at the next row, sheet or file, and saves nothing
+- [ ] The Cancel button, Esc and closing the window; the "Cancelled" line in the log
+- [ ] Checks: tests, and a cancelled run in the app
