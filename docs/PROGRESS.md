@@ -146,8 +146,8 @@ Done before PR 22 and 23: a wrong sheet name makes the Department Check look fin
 - [x] Checks: tests, and the saved outputs unchanged
 
 ## PR 22: Block totals against the HRIS totals
-- [ ] The totals check in Overtime Compare, for a full and a partial export
-- [ ] Checks: tests, and the saved outputs unchanged
+- [x] The totals check in Overtime Compare, for a full and a partial export
+- [x] Checks: tests, and the saved outputs unchanged
 
 ## PR 23: Cancel a run
 - [ ] The run stops at the next row, sheet or file, and saves nothing

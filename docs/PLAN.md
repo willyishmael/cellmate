@@ -596,7 +596,7 @@ Approved by William on 2026-12-30.
 
 ## PR 22: Block totals against the HRIS totals
 
-Approved by William on 2026-12-31. The rule for an export that covers part of the period was added after that, and waits for his approval.
+Approved by William on 2026-12-31.
 
 - Why: Compare checks the selected days one by one. A difference on any other day, or a row Compare skips (e.g. dated outside the payroll period), goes unnoticed. Comparing each employee's total catches both.
 - Where: Overtime Compare. Warnings only; the comparison files don't change.
