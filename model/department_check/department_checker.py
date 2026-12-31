@@ -11,6 +11,7 @@ from model.helper.date_utils import format_date
 from model.helper.export_file_formatter import ExportFileFormatter
 from model.helper.hris_templates import DEFAULT_HRIS_SETTINGS, HRIS_OVERTIME
 from model.helper.save_utils import WorkbookSaveError, save_workbook_with_fallback
+from model.helper.cancel import begin_saving, check_cancelled
 from model.helper.log_parts import parts as log_parts
 from model.overtime.overtime_comparator import OvertimeComparator
 from model.overtime_optdrv.overtime_optdrv_comparator import OvertimeOptdrvComparator
@@ -119,6 +120,7 @@ class DepartmentChecker(BaseProcessor):
             )
 
             for row in range(settings.data_start_row, last_data_row + 1):
+                check_cancelled()
                 raw_id = ws.cell(row=row, column=settings.employee_id_col).value
                 if not raw_id or not self._text(raw_id):  # skipped by the Attendance compare too (e.g. 0)
                     continue
@@ -174,6 +176,7 @@ class DepartmentChecker(BaseProcessor):
             self.log_hris_rows_read(ws, hris, (start_col, end_col))
 
             for row in range(hris.data_start_row, ws.max_row + 1):
+                check_cancelled()
                 raw_id = ws.cell(row=row, column=hris.employee_id_col).value
                 if not raw_id or not self._text(raw_id):  # skipped by the Overtime compare too
                     continue
@@ -223,6 +226,7 @@ class DepartmentChecker(BaseProcessor):
         self, wb: Workbook, attendance_file: str, template_name: Optional[str], start: str, end: str,
         output_dir: Optional[str] = None,
     ) -> Path:
+        begin_saving()  # stops here when cancelled; from here on the run can't be cancelled
         output_dir = self.get_output_dir(attendance_file, output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)  # as save_target_workbooks does for the other outputs
         period = start if start == end else f"{start} to {end}"

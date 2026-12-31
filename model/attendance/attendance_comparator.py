@@ -8,6 +8,7 @@ from model.helper.hris_templates import DEFAULT_HRIS_SETTINGS, HRIS_ATTENDANCE
 from model.helper.date_utils import format_date
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
+from model.helper.cancel import check_cancelled
 from model.helper.log_parts import parts as log_parts
 
 logger = logging.getLogger(__name__)
@@ -129,6 +130,7 @@ class AttendanceComparator(BaseProcessor):
         
         # Process each row of data
         for row in range(settings.data_start_row, last_data_row + 1):
+            check_cancelled()
             employee_id = ws.cell(row=row, column=settings.employee_id_col).value
             employee_name = ws.cell(row=row, column=settings.employee_name_col).value
             company_code = ws.cell(row=row, column=settings.company_code_col).value
@@ -220,6 +222,7 @@ class AttendanceComparator(BaseProcessor):
 
         # Process each row of data
         for row in range(hris.data_start_row, ws.max_row + 1):
+            check_cancelled()
             employee_id = ws.cell(row=row, column=hris.employee_id_col).value
 
             for col in range(start_col, end_col + 1):

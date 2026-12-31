@@ -8,6 +8,7 @@ from model.data_class.settings import (
     OVERTIME_OPTIONS, AttendanceSettings, HrisSettings, OvertimeOptDrvSettings, OvertimeSettings,
 )
 from model.helper.date_utils import format_date, try_parse_date
+from model.helper.cancel import check_cancelled
 from model.helper.log_parts import parts as log_parts
 from model.helper.overtime_row_check import SHIFTS, check_overtime_row, payroll_period, shift_key
 
@@ -129,7 +130,9 @@ class BaseProcessor:
         path = Path(file_path)
         if not path.exists():
             raise FileNotFoundError(f"File not found: {path}")
+        check_cancelled()
         source_wb = load_workbook(path, data_only=True)
+        check_cancelled()
         return source_wb
     
     def load_hris_wb(self, hris_file: str) -> Workbook:
@@ -137,7 +140,9 @@ class BaseProcessor:
         path = Path(hris_file)
         if not path.exists():
             raise FileNotFoundError(f"File not found: {path}")
+        check_cancelled()
         hris_wb = load_workbook(path, data_only=True)
+        check_cancelled()
         return hris_wb
 
     def get_output_dir(self, file_path: str, output_dir: str | None = None) -> Path:

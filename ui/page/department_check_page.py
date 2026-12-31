@@ -217,21 +217,22 @@ class DepartmentCheckPage(QWidget):
         period = start if start == end else f"{start} to {end}"
         details = " · ".join([Path(f).name for f in files] + [period])
         args = (*args, output_dir)
-        self.loading_dialog = LoadingDialog("Checking the department...", self)
         self.worker = Worker(self.check_vm.check_department, *args)
+        self.loading_dialog = LoadingDialog("Checking the department...", self.worker, self)
         self.log_panel.start_run(self.worker, "Department Check", details)
         self.worker.finished.connect(self._on_finished)
         self.worker.error.connect(self._on_error)
+        self.worker.cancelled.connect(self.loading_dialog.finish)
         self.worker.start()
         self.loading_dialog.show()
 
     def _on_finished(self, result) -> None:
-        self.loading_dialog.close()
+        self.loading_dialog.finish()
         if result.success:
             QMessageBox.information(self, "Success", "Department check completed successfully.")
         else:
             QMessageBox.warning(self, "Warning", f"Department check failed:\n\n{result.message}")
 
     def _on_error(self, error_msg: str) -> None:
-        self.loading_dialog.close()
+        self.loading_dialog.finish()
         QMessageBox.critical(self, "Error", f"An error occurred during the department check: {error_msg}")

@@ -7,6 +7,7 @@ from model.data_class.settings import OvertimeOptDrvSettings
 from model.helper.date_utils import format_date
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
+from model.helper.cancel import check_cancelled
 from model.helper.log_parts import parts as log_parts
 
 logger = logging.getLogger(__name__)
@@ -100,6 +101,7 @@ class OvertimeOptdrvExtractor(BaseProcessor):
         )
         
         for row in range(settings.data_start_row, last_data_row + 1):
+            check_cancelled()
             company_code = ws.cell(row=row, column=settings.company_code_col).value
             
             if not company_code or company_code not in targets:

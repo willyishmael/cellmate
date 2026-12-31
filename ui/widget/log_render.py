@@ -57,6 +57,9 @@ class LogDocument:
             self._add({"type": "error", "text": " ".join((error_text or message).split())})
         elif kind == "start":
             return
+        elif kind == "cancelled":  # the run's last line; end_run isn't called
+            self._section(None)
+            self._add({"type": "done", "text": message, "outcome": "muted"})
         elif kind == "sheet":
             self._section(None)
             title = f"{parts['report']} · sheet {parts['sheet']}"
