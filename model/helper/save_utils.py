@@ -2,6 +2,7 @@ import logging
 from pathlib import Path
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
+from model.helper.cancel import begin_saving
 from model.helper.export_file_formatter import ExportFileFormatter
 from model.helper.log_parts import parts as log_parts
 
@@ -137,12 +138,14 @@ def save_target_workbooks(
 
     - A workbook with only its header row (the company has no data in the period)
       isn't saved; the log says so.
+    - A cancelled run stops here at the latest; once saving starts it can't be cancelled.
     - Ensures `output_dir` exists (creates if necessary).
     - Builds filenames using provided templates.
     - Uses `save_workbook_with_fallback` for robust saving.
     - Attempts every workbook, then raises `WorkbookSaveError` if any failed,
       so callers never report success when output is missing.
     """
+    begin_saving()
     try:
         output_dir.mkdir(parents=True, exist_ok=True)
     except Exception:

@@ -7,6 +7,7 @@ from model.data_class.settings import AttendanceSettings
 from model.helper.date_utils import format_date
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
+from model.helper.cancel import check_cancelled
 from model.helper.log_parts import parts as log_parts
 
 logger = logging.getLogger(__name__)
@@ -103,6 +104,7 @@ class AttendanceExtractor(BaseProcessor):
         
         # Process each row of data
         for row in range(settings.data_start_row, last_data_row + 1):
+            check_cancelled()
             employee_id_raw = ws.cell(row=row, column=settings.employee_id_col).value
             if not employee_id_raw:
                 continue

@@ -8,6 +8,7 @@ from model.helper.hris_templates import DEFAULT_HRIS_SETTINGS, HRIS_OVERTIME
 from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
 from model.helper.date_utils import format_date, try_parse_date
+from model.helper.cancel import check_cancelled
 from model.helper.log_parts import parts as log_parts
 from model.helper.overtime_row_check import payroll_period
 from model.helper.overtime_totals_check import (
@@ -123,6 +124,7 @@ class OvertimeComparator(BaseProcessor):
         self.block_totals += read_block_totals(ws, settings, blocks, last_data_row, date_start_str)
 
         for row in range(settings.data_start_row, last_data_row + 1):
+            check_cancelled()
             if row in blocks:
                 employee_id, employee_name = blocks[row]
                 notes = ""  # a new employee doesn't inherit the previous one's Keterangan
@@ -216,6 +218,7 @@ class OvertimeComparator(BaseProcessor):
         self.log_hris_rows_read(ws, hris, (start_col, end_col))
         
         for row in range(hris.data_start_row, ws.max_row + 1):
+            check_cancelled()
             employee_id_raw = ws.cell(row=row, column=hris.employee_id_col).value
             if not employee_id_raw:
                 continue
