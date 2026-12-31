@@ -663,6 +663,23 @@ Approved by William on 2026-12-31.
 - One name missing, and all missing, in each kind of run. No warning when every name is found.
 - The saved outputs in `tests/expected/` unchanged.
 
+## Release 2.18.0
+
+Approved by William on 2026-12-31. Releases PRs 21 to 24 (#39 to #42), in the same way as 2.15.0.
+
+- The version 2.18.0 in `model/version.py`, in a small PR of its own.
+- Once that is merged: tag master `2.18.0` and push the tag. The workflow runs the tests, builds both installers and makes a draft release.
+- The draft's notes, above GitHub's list of PRs, with the same "Install or update" part as 2.17.0:
+  - **Cancel.** A run can be stopped with the new Cancel button. Nothing is saved.
+  - **Totals against HRIS.** Overtime Compare warns when an employee's total in the report differs from their total in the HRIS export.
+  - **Fewer false warnings.** Unused rows in the overtime report, prefilled with `0(X2)`, are no longer warned. A row where the hours were forgotten is.
+  - **Sheet names.** The log warns when a sheet in Sheet Names isn't in the file. When none of them are, the run stops.
+- Before publishing, William tries on Windows:
+  - the update from 2.17.0
+  - Overtime Compare with a real HRIS export, checking a few totals warnings against its last column
+  - cancelling a run with a large file
+- William publishes the draft.
+
 ## Dropped
 - #6 sort exported data.
 - Open folder button.
