@@ -125,6 +125,58 @@ def test_empty_rows_and_a_zero_total_alone_arent_flagged(workdir, warnings):
     assert not [w for w in warnings() if '(sheet "TMP"), row 23' in w]
 
 
+EMPTY_ROW = {"date": None, "shift": None, "start": None, "finish": time(0, 0), "hours": "0(X2)", "total": 0}
+
+
+@pytest.mark.parametrize("cells", [
+    {},                                                    # as prefilled in the report
+    {"finish": time(18, 0)},                               # a typed finish
+    {"finish": None, "hours": "0(X1)"},
+    {"hours": 0, "total": None},
+    {"finish": None, "hours": None, "total": None},
+])
+def test_unused_rows_arent_flagged(workdir, warnings, cells):
+    set_row_21(workdir, **{**EMPTY_ROW, **cells})
+    extract(workdir)
+    assert not [w for w in warnings() if w.startswith(ROW_21)]
+
+
+@pytest.mark.parametrize("cells, message", [
+    # Nothing filled in but the hours or the total
+    ({"hours": "5(X2)", "total": 10}, ": date (F), shift (G) and start (H) are empty, so the row was skipped"),
+    ({"hours": None, "total": 10},
+     ": date (F), shift (G), start (H) and hours (J) are empty, so the row was skipped"),
+    # Only a date
+    ({"date": datetime(2026, 12, 3)},
+     ", 2026-12-03: shift (G) and start (H) are empty and hours (J) is 0, so the row was skipped"),
+    ({"date": datetime(2026, 12, 3), "finish": None, "hours": None, "total": None},
+     ", 2026-12-03: shift (G), start (H), finish (I), hours (J) and total (K) are empty, so the row was skipped"),
+    # Filled in, but the hours were forgotten
+    ({"date": datetime(2026, 12, 3), "shift": "SIANG", "start": time(18, 0), "finish": time(18, 0)},
+     ", 2026-12-03: hours (J) is 0, so the row was skipped"),
+])
+def test_rows_started_on_a_prefilled_row(workdir, warnings, cells, message):
+    set_row_21(workdir, **{**EMPTY_ROW, **cells})
+    extract(workdir)
+    assert [w for w in warnings() if w.startswith(ROW_21)] == [ROW_21 + message]
+
+
+def test_zero_hours_with_a_typed_total_isnt_called_skipped(workdir, warnings):
+    set_row_21(workdir, hours="0(X2)")  # the total stays 8, so Extract still reads the row
+    extract(workdir)
+    assert f"{ROW_21}, 2026-12-03: hours (J) is 0" in warnings()
+
+
+@pytest.mark.parametrize("cells, message", [
+    ({"finish": None}, ", 2026-12-03: finish (I) is empty"),
+    ({"total": None}, ", 2026-12-03: total (K) is empty, so the row was skipped"),
+])
+def test_an_empty_formula_column_is_flagged(workdir, warnings, cells, message):
+    set_row_21(workdir, **cells)
+    extract(workdir)
+    assert [w for w in warnings() if w.startswith(ROW_21)] == [ROW_21 + message]
+
+
 # --- overtime inside the shift, and shift names ------------------------------------------------
 
 

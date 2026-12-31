@@ -137,7 +137,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 
 ## PR 21: Empty overtime rows
 - [x] The empty-row rule, and the warning for zero hours on a started row
-- [ ] Tests on copies of the sample report
+- [x] Tests on copies of the sample report
 - [ ] Checks: all tests, and William's December report
 
 ## PR 24: Sheet names not in the workbook
