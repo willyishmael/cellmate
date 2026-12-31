@@ -91,7 +91,7 @@ class DepartmentChecker(BaseProcessor):
         wb = self.load_source_wb(path)
         employees: dict[str, str] = {}
         seen_rows: list[tuple[str, int, str, str]] = []  # for check_repeated_rows
-        for ws in self.get_source_sheets(wb, settings.sheet_names):
+        for ws in self.get_source_sheets(wb, settings.sheet_names, "Attendance report"):
             logger.info("Reading attendance sheet: %s", ws.title, extra=log_parts("sheet", report="Attendance report", sheet=ws.title, company=""))
             last_data_row = self._last_data_row(ws, settings.data_start_row, settings.row_counter_col)
 
@@ -138,7 +138,7 @@ class DepartmentChecker(BaseProcessor):
         parsed = reader.apply_overtime_settings(settings)
         wb = reader.load_source_wb(path)
         targets = {code: None for code in ALL_CODES}  # every company's sheet is read, ticked or not
-        sheets = reader.get_source_sheets(wb, parsed.sheet_names)
+        sheets = reader.get_source_sheets(wb, parsed.sheet_names, "Overtime report")
         # A ticked company with no sheet: its HRIS overtime would show as not in the reports
         reader.warn_ticked_companies_without_sheet(sheets, [code for code, ticked in parsed.company_codes.items() if ticked])
         for ws in sheets:
@@ -152,7 +152,7 @@ class DepartmentChecker(BaseProcessor):
         parsed = reader.apply_overtime_optdrv_settings(settings)
         wb = reader.load_source_wb(path)
         targets = {code: None for code in ALL_CODES}
-        for ws in reader.get_source_sheets(wb, parsed.sheet_names):
+        for ws in reader.get_source_sheets(wb, parsed.sheet_names, "OPTDRV Overtime report"):
             reader._process_overtime_sheet(ws, parsed, targets, start, end)
         for record in reader.overtime_index.values():
             if not record.get("manual_blank"):

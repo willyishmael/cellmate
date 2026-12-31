@@ -31,7 +31,7 @@ class AttendanceExtractor(BaseProcessor):
         attendance_settings = self.apply_attendance_settings(settings)
         source_wb = self.load_source_wb(file)
         output_dir = self.get_output_dir(file, output_dir)
-        source_ws = self.get_source_sheets(source_wb, attendance_settings.sheet_names)
+        source_ws = self.get_source_sheets(source_wb, attendance_settings.sheet_names, "Attendance report")
         
         # Prepare target workbooks for each selected company code
         targets = {

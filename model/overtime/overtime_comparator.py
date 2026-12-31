@@ -45,7 +45,7 @@ class OvertimeComparator(BaseProcessor):
         source_wb = self.load_source_wb(overtime_file)
         hris_wb = self.load_hris_wb(hris_file)
         output_dir = self.get_output_dir(overtime_file, output_dir)
-        source_ws = self.get_source_sheets(source_wb, overtime_settings.sheet_names)
+        source_ws = self.get_source_sheets(source_wb, overtime_settings.sheet_names, "Overtime report")
         hris_ws = self.get_hris_source_sheets(hris_wb)
         
         logger.info("Date Start: %s, Date End: %s", date_start_str, date_end_str, extra=log_parts("start"))

@@ -49,7 +49,7 @@ class AttendanceComparator(BaseProcessor):
         source_wb = self.load_source_wb(attendance_file)
         hris_wb = self.load_hris_wb(hris_file)
         output_dir = self.get_output_dir(attendance_file, output_dir)
-        source_ws = self.get_source_sheets(source_wb, attendance_settings.sheet_names)
+        source_ws = self.get_source_sheets(source_wb, attendance_settings.sheet_names, "Attendance report")
         hris_ws = self.get_hris_source_sheets(hris_wb)
         
         logger.info("Preparing target workbooks...", extra=log_parts("start"))
