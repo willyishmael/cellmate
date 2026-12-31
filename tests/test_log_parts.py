@@ -77,11 +77,11 @@ def test_overtime_extract(workdir, records):
 
 
 def test_row_check_message_is_where_then_text(workdir, records):
-    """For every overtime row check warning, the log file's sentence is the place, then the panel's text."""
+    """For every overtime row and totals warning, the log file's sentence is the place, then the panel's text."""
     OvertimeComparator().compare(MSC_OVERTIME, START, END, str(workdir / "overtime_msc.xlsx"),
                                  str(workdir / "hris_overtime.xlsx"))
     found = by_kind(records(), "row")
-    assert len(found) == 5
+    assert len(found) == 5 + 9  # row checks, then totals against HRIS
     for message, p in found:
         assert message.startswith(f'Overtime report (sheet "{p["sheet"]}"), row {p["rows"][4:]}, {p["id"]} {p["name"]}')
         assert message.endswith(f': {p["text"]}')

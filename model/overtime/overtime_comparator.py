@@ -9,6 +9,10 @@ from model.helper.export_file_formatter import ExportFileFormatter, WorkbookType
 from model.helper.save_utils import save_target_workbooks
 from model.helper.date_utils import format_date, try_parse_date
 from model.helper.log_parts import parts as log_parts
+from model.helper.overtime_row_check import payroll_period
+from model.helper.overtime_totals_check import (
+    BlockTotal, HrisTotals, check_totals, read_block_totals, read_hris_totals, why_not_checked,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +27,8 @@ class OvertimeComparator(BaseProcessor):
         self.hris_only: dict[str, dict] = {}
         # Every sheet's employee blocks, for check_repeated_employees
         self.seen_blocks: list[tuple[str, int, str, str]] = []
+        # Every block's total, for _check_totals
+        self.block_totals: list[BlockTotal] = []
         
     def compare(
         self,
@@ -38,6 +44,7 @@ class OvertimeComparator(BaseProcessor):
         self.report_employees = {}
         self.hris_only = {}
         self.seen_blocks = []
+        self.block_totals = []
         
         overtime_settings = self.apply_overtime_settings(settings)
         # The "HRIS" template's layout; without one (as in the tests), today's layout
@@ -61,6 +68,7 @@ class OvertimeComparator(BaseProcessor):
             self._process_overtime_sheet(ws, overtime_settings, targets, date_start_str, date_end_str)
         for ws in hris_ws:
             self._process_hris_sheet(ws, hris, date_start_str, date_end_str)
+        self._check_totals(hris_ws, overtime_settings, hris, date_start_str, date_end_str)
         
         self._print_overtime_index(self.overtime_index, targets)
             
@@ -112,6 +120,7 @@ class OvertimeComparator(BaseProcessor):
             ws, settings.data_start_row, last_data_row, len(blocks), unit="employee block"
         )
         self.check_repeated_employees(ws, blocks, self.seen_blocks)
+        self.block_totals += read_block_totals(ws, settings, blocks, last_data_row, date_start_str)
 
         for row in range(settings.data_start_row, last_data_row + 1):
             if row in blocks:
@@ -238,6 +247,35 @@ class OvertimeComparator(BaseProcessor):
                         "company_code": employee["company_code"],
                         "hris_overtime": float(overtime),
                     }
+
+    def _check_totals(
+        self, hris_ws: list[Worksheet], settings: OvertimeSettings, hris: HrisSettings,
+        date_start_str: str, date_end_str: str,
+    ) -> None:
+        """Warn about each employee whose total differs from HRIS, whatever dates are selected (warn only)."""
+        totals = HrisTotals()
+        for ws in hris_ws:
+            read_hris_totals(ws, hris, date_start_str, totals)
+        period = payroll_period(date_start_str, date_end_str)
+        reason = why_not_checked(totals, period)
+        if reason:
+            logger.info("The HRIS totals weren't checked: %s.", reason, extra=log_parts("report"))
+            return
+
+        problems = check_totals(self.block_totals, totals, period, settings)
+        for sheet in dict.fromkeys(b.sheet for b in self.block_totals):
+            own = [(b, text) for b, text in problems if (b if isinstance(b, str) else b.sheet) == sheet]
+            if own:  # the Log panel lists them under their own heading, not the HRIS sheet's
+                logger.info("Totals that differ from HRIS, sheet: %s", sheet,
+                            extra=log_parts("sheet", report="Totals against HRIS", sheet=sheet, company=""))
+            for block, text in own:
+                if isinstance(block, str):
+                    logger.warning('Overtime report (sheet "%s"): %s', sheet, text, extra=log_parts("report"))
+                    continue
+                employee = f"{block.employee_id} {block.name}".strip()
+                logger.warning('Overtime report (sheet "%s"), row %s, %s: %s', sheet, block.row, employee, text,
+                               extra=log_parts("row", sheet=sheet, rows=f"Row {block.row}", id=block.employee_id,
+                                               name=block.name, date="", text=text))
 
     def _print_overtime_index(self, overtime_index: dict[str, dict], targets: dict[str, Workbook]):
         # HRIS-only days go right after the same employee's rows. An employee with no
