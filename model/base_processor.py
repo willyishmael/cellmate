@@ -144,12 +144,35 @@ class BaseProcessor:
         """Where output files are saved: the chosen folder, or next to the report when none is given."""
         return Path(output_dir) if output_dir else Path(file_path).parent
 
-    def get_source_sheets(self, source_wb: Workbook, sheet_names: list[str]) -> list[Worksheet]:
-        """Return sheet objects based on settings.sheet_names."""
+    def get_source_sheets(self, source_wb: Workbook, sheet_names: list[str], report: str) -> list[Worksheet]:
+        """Return sheet objects based on settings.sheet_names.
+
+        Names that aren't in the workbook are warned about. Raises ValueError, so nothing is
+        saved, when none of them is. report names the file in both: "Overtime report".
+        """
         if not source_wb:
             raise ValueError("Workbook not loaded yet.")
         if not sheet_names:
             return [source_wb.active]
+
+        def quoted(names: list[str]) -> str:  # quotes show a stray space
+            return ", ".join(f'"{name}"' for name in names)
+
+        missing = [name for name in sheet_names if name not in source_wb.sheetnames]
+        if len(missing) == len(sheet_names):
+            raise ValueError(
+                f"The {report} has none of the sheets in Sheet Names.\n\n"
+                f"Sheet Names: {quoted(sheet_names)}\n"
+                f"Sheets in the file: {quoted(source_wb.sheetnames)}\n\n"
+                "Check the file and the template's Sheet Names, then try again."
+            )
+        if missing:
+            one = len(missing) == 1
+            logger.warning(
+                "%s: %s %s from Sheet Names %s in the workbook. Its sheets: %s.",
+                report, "sheet" if one else "sheets", quoted(missing), "isn't" if one else "aren't",
+                quoted(source_wb.sheetnames), extra=log_parts("report"),
+            )
         return [source_wb[sheet] for sheet in sheet_names if sheet in source_wb.sheetnames]
     
     def warn_ticked_companies_without_sheet(self, sheets: list[Worksheet], ticked) -> None:
@@ -162,11 +185,8 @@ class BaseProcessor:
         for code in ticked:
             if code in found:
                 continue
-            if names:
-                logger.warning("Overtime report: %s is ticked, but none of the sheets read (%s) is a %s sheet. "
-                               "The company comes from the sheet name.", code, names, code, extra=log_parts("report"))
-            else:
-                logger.warning("Overtime report: %s is ticked, but no sheet was read.", code, extra=log_parts("report"))
+            logger.warning("Overtime report: %s is ticked, but none of the sheets read (%s) is a %s sheet. "
+                           "The company comes from the sheet name.", code, names, code, extra=log_parts("report"))
 
     def get_hris_source_sheets(self, hris_wb: Workbook) -> list[Worksheet]:
         """Return sheet objects based on settings.sheet_names."""

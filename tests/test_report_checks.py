@@ -277,13 +277,6 @@ def test_a_ticked_company_whose_sheet_isnt_read_is_warned(workdir, caplog):
     assert "none of the sheets read (PTM) is a TMP sheet" in no_sheet_warnings(caplog)[1]
 
 
-def test_no_sheet_read_is_warned(workdir, caplog):
-    settings = {**MSC_OVERTIME, "sheet_names": "NOV", "company_codes": {"PM": False, "PTM": True, "TMP": False}}
-    with caplog.at_level(logging.WARNING):
-        run_overtime_job(workdir, "extract", settings)
-    assert no_sheet_warnings(caplog) == ["Overtime report: PTM is ticked, but no sheet was read."]
-
-
 def run_overtime_job(workdir, job, settings):
     if job == "extract":
         OvertimeExtractor().extract(settings, START, END, str(workdir / "overtime_msc.xlsx"))

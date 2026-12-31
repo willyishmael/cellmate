@@ -142,7 +142,7 @@ Approved steps from [PLAN.md](PLAN.md), grouped by PR in the order they will be 
 
 ## PR 24: Sheet names not in the workbook
 Done before PR 22 and 23: a wrong sheet name makes the Department Check look fine.
-- [ ] A warning for each report with names not found; the run stops when none are found
+- [x] A warning for each report with names not found; the run stops when none are found
 - [ ] Checks: tests, and the saved outputs unchanged
 
 ## PR 22: Block totals against the HRIS totals

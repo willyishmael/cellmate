@@ -135,10 +135,12 @@ def test_department_check(workdir, records):
 
 
 
-def test_no_sheet_read_is_about_the_whole_report(workdir, records):
-    settings = {**MSC_OVERTIME, "sheet_names": "NOV", "company_codes": {"PM": False, "PTM": True, "TMP": False}}
+def test_a_sheet_name_not_found_is_about_the_whole_report(workdir, records):
+    settings = {**MSC_OVERTIME, "sheet_names": "TMP, PTM, NOV", "company_codes": {"PM": False, "PTM": True, "TMP": True}}
     OvertimeExtractor().extract(settings, START, END, str(workdir / "overtime_msc.xlsx"))
-    assert by_kind(records(), "report") == [("Overtime report: PTM is ticked, but no sheet was read.", {"kind": "report"})]
+    assert by_kind(records(), "report") == [(
+        'Overtime report: sheet "NOV" from Sheet Names isn\'t in the workbook. Its sheets: "PTM", "TMP".',
+        {"kind": "report"})]
 
 
 class Fails:
